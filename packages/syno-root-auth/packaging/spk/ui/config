@@ -1,0 +1,23 @@
+{
+    "Main.js": {
+        "SYNO.SDS.SynoRootAuth.Application": {
+            "type": "app",
+            "version": "1.0.1",
+            "title": "Root 授权中心",
+            "desc": "群晖 DSM 7.x 套件一键提权、统一 Root 代理审批与脚本能力授权中心",
+            "icon": "images/icon_{0}.png",
+            "allUsers": false,
+            "allowMultiInstance": false,
+            "appWindow": "SYNO.SDS.SynoRootAuth.Main",
+            "depend": [
+                "SYNO.SDS.SynoRootAuth.Main"
+            ]
+        },
+        "SYNO.SDS.SynoRootAuth.Main": {
+            "type": "lib",
+            "title": "Root 授权中心",
+            "icon": "images/icon_{0}.png",
+            "depend": []
+        }
+    }
+}

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SynoDockerUpdater · 群晖 Docker &amp; Compose 更新中心</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <!-- Login Overlay -->
+  <div id="login-overlay" class="overlay hidden">
+    <div class="login-card">
+      <div class="brand-row">
+        <div class="brand-icon">SD</div>
+        <div>
+          <h2>SynoDockerUpdater</h2>
+          <p class="muted">群晖 Docker &amp; Compose 更新中心</p>
+        </div>
+      </div>
+      <form id="login-form">
+        <label class="field">
+          <span>用户名</span>
+          <input type="text" id="login-user" value="admin" required autocomplete="username" />
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input type="password" id="login-pass" required autocomplete="current-password" />
+        </label>
+        <div id="login-err" class="error-text hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full">登录</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-icon">SD</div>
+        <div>
+          <div class="brand-title">SynoDockerUpdater <span id="app-ver" class="badge badge-muted">v1.0.0</span></div>
+          <div class="brand-sub" id="env-status-line">正在连接群晖 Docker 环境...</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="btn-refresh" title="刷新状态">刷新</button>
+        <button class="btn btn-secondary" id="btn-check-all">全部检查</button>
+        <button class="btn btn-ghost" id="btn-prune">清理旧镜像</button>
+        <button class="btn btn-ghost" id="btn-theme" title="切换浅色/深色主题">主题</button>
+        <button class="btn btn-ghost hidden" id="btn-logout">退出</button>
+      </div>
+    </header>
+
+    <!-- Helper Disconnected Banner -->
+    <div id="helper-banner" class="alert-banner hidden">
+      <div class="alert-title">尚未连接到群晖 Root Helper（SPK 低权限模式）</div>
+      <div class="alert-desc">
+        DSM 7 禁止第三方套件直接以 root 运行。请在群晖 <strong>控制面板 → 任务计划</strong> 新建一个 <strong>root</strong> 脚本并运行一次，即可永久授权零误报更新能力：
+      </div>
+      <div class="code-row">
+        <code id="helper-cmd">/var/packages/SynoDockerUpdater/target/scripts/setup-root-helper.sh</code>
+        <button class="btn btn-sm btn-primary" id="btn-copy-helper">复制命令</button>
+      </div>
+    </div>
+
+    <!-- Active Jobs Bar -->
+    <div id="active-jobs-bar" class="active-bar hidden"></div>
+
+    <!-- Stats Row -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Docker Compose 项目</div>
+        <div class="stat-value" id="stat-compose">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">独立 Docker 容器</div>
+        <div class="stat-value" id="stat-standalone">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">运行中容器</div>
+        <div class="stat-value" id="stat-running">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">自定义分组</div>
+        <div class="stat-value" id="stat-groups">-</div>
+      </div>
+      <div class="stat-card stat-highlight">
+        <div class="stat-label">发现可用更新</div>
+        <div class="stat-value" id="stat-updates">-</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="compose">Compose 项目</button>
+      <button class="tab" data-tab="standalone">独立容器</button>
+      <button class="tab" data-tab="groups">自定义分组</button>
+      <button class="tab" data-tab="history">更新历史</button>
+      <button class="tab" data-tab="settings">全局设置</button>
+    </nav>
+
+    <!-- Main Panels -->
+    <main class="main-content">
+      <!-- Tab 1: Compose Projects -->
+      <section id="panel-compose" class="panel active">
+        <div class="toolbar">
+          <input type="search" id="search-compose" class="input search-input" placeholder="搜索项目名、路径、服务或镜像..." />
+          <select id="filter-compose-group" class="input select-sm"></select>
+          <div class="toolbar-spacer"></div>
+          <button class="btn btn-secondary btn-sm" id="btn-check-compose-all">检查全部 Compose</button>
+          <button class="btn btn-primary btn-sm" id="btn-update-compose-all">更新全部 Compose</button>
+        </div>
+        <div id="compose-list" class="card-stack"></div>
+      </section>
+
+      <!-- Tab 2: Standalone Containers -->
+      <section id="panel-standalone" class="panel">
+        <div class="toolbar">
+          <input type="search" id="search-standalone" class="input search-input" placeholder="搜索独立容器名或镜像..." />
+          <select id="filter-standalone-group" class="input select-sm"></select>
+          <div class="toolbar-spacer"></div>
+          <button class="btn btn-secondary btn-sm" id="btn-check-standalone-all">检查全部独立容器</button>
+          <button class="btn btn-primary btn-sm" id="btn-update-standalone-all">更新全部独立容器</button>
+        </div>
+        <div id="standalone-list" class="card-stack"></div>
+      </section>
+
+      <!-- Tab 3: Custom Groups -->
+      <section id="panel-groups" class="panel">
+        <div class="toolbar">
+          <div class="muted">将 Compose 项目与独立容器按业务分组，统一设定更新时间、频次与回滚策略。</div>
+          <div class="toolbar-spacer"></div>
+          <button class="btn btn-primary btn-sm" id="btn-new-group">+ 新建分组</button>
+        </div>
+        <div id="groups-list" class="groups-grid"></div>
+      </section>
+
+      <!-- Tab 4: History -->
+      <section id="panel-history" class="panel">
+        <div class="toolbar">
+          <div class="muted">展示最近 100 条定时与手动检查/更新记录（点击可展开详细日志）。</div>
+          <div class="toolbar-spacer"></div>
+          <button class="btn btn-ghost btn-sm" id="btn-refresh-history">刷新记录</button>
+          <button class="btn btn-danger btn-sm" id="btn-clear-history">清空历史</button>
+        </div>
+        <div id="history-list" class="card-stack"></div>
+      </section>
+
+      <!-- Tab 5: Settings -->
+      <section id="panel-settings" class="panel">
+        <div id="settings-container" class="settings-stack"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Generic Modal -->
+  <div id="modal-overlay" class="overlay hidden">
+    <div class="modal-card" id="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">设置</h3>
+        <button class="btn-icon" id="modal-close">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

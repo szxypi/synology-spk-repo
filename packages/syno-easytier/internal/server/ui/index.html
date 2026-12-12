@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SynoEasyTier — 群晖 EasyTier 管理与监控中心</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">ET</div>
+        <div class="brand-text">
+          <div class="brand-title">SynoEasyTier</div>
+          <div class="brand-sub" id="sidebarVersion">DSM 7 套件</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-header">
+          <span>实例列表</span>
+          <button class="btn-icon" id="btnOpenCreateModal" title="新建或导入实例">＋</button>
+        </div>
+        <div class="instance-list" id="instanceList">
+          <div class="empty-hint">加载中...</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="dashboard"><span class="nav-dot"></span>概览监控</button>
+        <button class="nav-item" data-tab="peers"><span class="nav-dot"></span>节点与拓扑</button>
+        <button class="nav-item" data-tab="routes"><span class="nav-dot"></span>路由与代理</button>
+        <button class="nav-item" data-tab="config"><span class="nav-dot"></span>实例配置</button>
+        <button class="nav-item" data-tab="tools"><span class="nav-dot"></span>运行工具</button>
+        <button class="nav-item" data-tab="logs"><span class="nav-dot"></span>运行日志</button>
+        <button class="nav-item" data-tab="system"><span class="nav-dot"></span>系统与 TUN</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="poll-badge">
+          <span class="pulse-dot" id="pollDot"></span>
+          <span id="pollStatus">实时同步中</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="activeInstanceTitle">未选择实例</h1>
+          <span class="status-pill stopped" id="activeStatusPill">已停止</span>
+          <span class="meta-chip" id="activeIPv4Chip" style="display:none"></span>
+          <span class="meta-chip" id="activePIDChip" style="display:none"></span>
+          <span class="meta-chip" id="activeUptimeChip" style="display:none"></span>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-success" id="btnStart">启动</button>
+          <button class="btn btn-danger" id="btnStop">停止</button>
+          <button class="btn btn-secondary" id="btnRestart">重启</button>
+          <button class="btn btn-ghost" id="btnRefresh" title="立即刷新">刷新</button>
+        </div>
+      </header>
+
+      <div id="alertBanner" class="alert-banner" style="display:none"></div>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section class="tab-panel active" id="tab-dashboard">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">远程节点</div>
+            <div class="kpi-value" id="kpiPeers">0</div>
+            <div class="kpi-sub" id="kpiPeersSub">P2P 0 · Relay 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">实时吞吐 (RX / TX)</div>
+            <div class="kpi-value" id="kpiThroughput">0 B/s</div>
+            <div class="kpi-sub" id="kpiTrafficTotal">累计 RX 0 B · TX 0 B · 转发 0 B</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">NAT 与公网出口</div>
+            <div class="kpi-value" id="kpiNat">-</div>
+            <div class="kpi-sub" id="kpiPublicIP">等待 STUN 探测</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">进程资源与核心</div>
+            <div class="kpi-value" id="kpiMemory">-</div>
+            <div class="kpi-sub" id="kpiCoreInfo">EasyTier -</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>实时流量趋势</h2>
+              <span class="card-sub">每秒接收 / 发送 / 中继转发速率（B/s）</span>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="dot dot-rx"></i>RX 接收</span>
+              <span class="legend-item"><i class="dot dot-tx"></i>TX 发送</span>
+              <span class="legend-item"><i class="dot dot-fwd"></i>Relay 转发</span>
+            </div>
+          </div>
+          <div class="chart-wrap" id="trafficChartWrap">
+            <div class="empty-hint">暂无流量采样数据</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>本地监听器与节点属性</h2>
+            </div>
+            <div id="localNodeDetails" class="kv-list">
+              <div class="empty-hint">实例未运行或 RPC 不可达</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>活跃对等节点速览</h2>
+              <button class="btn btn-sm btn-ghost" data-jump="peers">查看全部 →</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>主机 / 虚拟 IP</th>
+                    <th>路径</th>
+                    <th>延迟</th>
+                    <th>协议</th>
+                  </tr>
+                </thead>
+                <tbody id="dashPeersBody">
+                  <tr><td colspan="4" class="empty-cell">暂无节点数据</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PEERS & TOPOLOGY -->
+      <section class="tab-panel" id="tab-peers">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>组网连接拓扑图</h2>
+              <span class="card-sub">实线绿=P2P 直连 · 虚线橙=Relay 中继</span>
+            </div>
+            <span class="badge" id="topoSummaryBadge">0 节点</span>
+          </div>
+          <div class="topology-wrap" id="topologyWrap">
+            <div class="empty-hint">运行实例后自动绘制拓扑</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>所有节点明细 (easytier-cli peer)</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>主机名</th>
+                  <th>虚拟 IP</th>
+                  <th>连接方式</th>
+                  <th>延迟</th>
+                  <th>丢包率</th>
+                  <th>隧道协议</th>
+                  <th>NAT 类型</th>
+                  <th>接收 (RX)</th>
+                  <th>发送 (TX)</th>
+                  <th>版本</th>
+                </tr>
+              </thead>
+              <tbody id="peersTableBody">
+                <tr><td colspan="10" class="empty-cell">暂无节点数据</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ROUTES & PROXIES -->
+      <section class="tab-panel" id="tab-routes">
+        <div class="card">
+          <div class="card-header">
+            <h2>虚拟路由与子网代理表 (easytier-cli route)</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>目标主机</th>
+                  <th>虚拟 IP</th>
+                  <th>代理子网 (Proxy CIDRs)</th>
+                  <th>下一跳</th>
+                  <th>跳数 / 延迟</th>
+                  <th>延迟优先路径</th>
+                  <th>版本</th>
+                </tr>
+              </thead>
+              <tbody id="routesTableBody">
+                <tr><td colspan="7" class="empty-cell">暂无路由数据</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>TCP / KCP / QUIC 代理状态</h2>
+              <button class="btn btn-sm btn-ghost" id="btnReloadExtras1">刷新</button>
+            </div>
+            <pre class="code-box" id="proxyStatusBox">点击刷新或切换至此页加载</pre>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>VPN Portal (WireGuard) 状态</h2>
+              <button class="btn btn-sm btn-ghost" id="btnReloadExtras2">刷新</button>
+            </div>
+            <pre class="code-box" id="vpnPortalBox">点击刷新或切换至此页加载</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: CONFIG -->
+      <section class="tab-panel" id="tab-config">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>实例基本信息</h2>
+              <span class="card-sub" id="cfgPathHint">配置保存在套件持久化目录中，升级套件不丢失</span>
+            </div>
+            <button class="btn btn-sm btn-danger-outline" id="btnDeleteInstance">删除此实例</button>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>实例显示名称</label>
+              <input type="text" id="cfgName" placeholder="例如：家庭中继节点" />
+            </div>
+            <div class="form-group">
+              <label>备注说明</label>
+              <input type="text" id="cfgDesc" placeholder="可选说明" />
+            </div>
+            <div class="form-group checkbox-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="cfgAutoStart" />
+                <span>随套件开机自动启动</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>TOML 配置文件编辑 (config.toml)</h2>
+              <span class="card-sub">保存前自动调用 <code>easytier-core --check-config</code> 严格校验，并自动备份旧版本</span>
+            </div>
+            <div class="btn-group">
+              <select id="backupSelect" class="select-sm">
+                <option value="">历史备份恢复...</option>
+              </select>
+              <button class="btn btn-sm btn-ghost" id="btnToggleQuickGen">快捷模板向导</button>
+              <label class="btn btn-sm btn-ghost file-btn">
+                导入 .toml
+                <input type="file" id="importTomlFile" accept=".toml,.txt" hidden />
+              </label>
+            </div>
+          </div>
+
+          <div id="quickGenBox" class="quick-gen-box" style="display:none">
+            <div class="quick-gen-title">快捷生成基础配置（会覆盖下方编辑器内容，生成前请确认）</div>
+            <div class="form-row-3">
+              <div class="form-group"><label>主机名 (hostname)</label><input id="qgHostname" value="nas-ds923" /></div>
+              <div class="form-group"><label>网络名 (network_name)</label><input id="qgNetName" value="my-net" /></div>
+              <div class="form-group"><label>网络密钥 (network_secret)</label><input id="qgNetSecret" value="" placeholder="共享密钥" /></div>
+              <div class="form-group"><label>虚拟 IPv4 (留空则 DHCP)</label><input id="qgIPv4" value="10.126.126.4/24" /></div>
+              <div class="form-group"><label>初始节点 Peer (逗号分隔)</label><input id="qgPeers" placeholder="tcp://public.easytier.top:11010" /></div>
+              <div class="form-group"><label>代理子网 CIDR (逗号分隔)</label><input id="qgProxyCidrs" placeholder="192.168.50.0/24" /></div>
+              <div class="form-group"><label>监听端口 (listeners)</label><input id="qgListeners" value="tcp://0.0.0.0:11010,udp://0.0.0.0:11010,quic://0.0.0.0:11012" /></div>
+              <div class="form-group"><label>RPC 端口</label><input id="qgRpcPortal" value="127.0.0.1:15888" /></div>
+              <div class="form-group checkbox-group">
+                <label class="checkbox-label"><input type="checkbox" id="qgNoTun" checked /><span>no_tun（免 root 运行）</span></label>
+                <label class="checkbox-label"><input type="checkbox" id="qgLatencyFirst" /><span>latency_first（低延迟优先）</span></label>
+              </div>
+            </div>
+            <div class="quick-gen-actions">
+              <button class="btn btn-sm btn-primary" id="btnApplyQuickGen">生成并填入编辑器</button>
+              <button class="btn btn-sm btn-ghost" id="btnCloseQuickGen">收起</button>
+            </div>
+          </div>
+
+          <textarea id="cfgTomlEditor" class="toml-editor" spellcheck="false" placeholder="# EasyTier config.toml"></textarea>
+          <div id="cfgCheckResult" class="check-result" style="display:none"></div>
+
+          <div class="card-footer-actions">
+            <button class="btn btn-ghost" id="btnCheckConfig">校验配置</button>
+            <button class="btn btn-secondary" id="btnSaveConfig">仅保存</button>
+            <button class="btn btn-primary" id="btnSaveAndRestart">校验并保存重启</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: RUNTIME TOOLS -->
+      <section class="tab-panel" id="tab-tools">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>动态连接器 (Connector)</h2>
+              <button class="btn btn-sm btn-ghost" id="btnRefreshTools1">刷新</button>
+            </div>
+            <div class="inline-form">
+              <input id="toolConnUri" placeholder="例如 tcp://47.97.252.108:11010 或 udp://..." />
+              <button class="btn btn-sm btn-primary" id="btnAddConn">添加</button>
+              <button class="btn btn-sm btn-danger-outline" id="btnRemoveConn">移除</button>
+            </div>
+            <pre class="code-box" id="toolConnBox">加载中...</pre>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>映射监听器 (Mapped Listener)</h2>
+              <button class="btn btn-sm btn-ghost" id="btnRefreshTools2">刷新</button>
+            </div>
+            <div class="inline-form">
+              <input id="toolMapUri" placeholder="例如 udp://rd.example.com:11010" />
+              <button class="btn btn-sm btn-primary" id="btnAddMap">添加</button>
+              <button class="btn btn-sm btn-danger-outline" id="btnRemoveMap">移除</button>
+            </div>
+            <pre class="code-box" id="toolMapBox">加载中...</pre>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>动态端口转发 (Port Forward)</h2>
+            </div>
+            <div class="form-row-3">
+              <div class="form-group">
+                <label>协议</label>
+                <select id="toolPfProto"><option value="tcp">TCP</option><option value="udp">UDP</option></select>
+              </div>
+              <div class="form-group">
+                <label>本地绑定地址</label>
+                <input id="toolPfBind" placeholder="0.0.0.0:18080" />
+              </div>
+              <div class="form-group">
+                <label>目标虚拟网地址</label>
+                <input id="toolPfDst" placeholder="10.126.126.2:8080" />
+              </div>
+            </div>
+            <div class="btn-group" style="margin-bottom:10px">
+              <button class="btn btn-sm btn-primary" id="btnAddPf">添加转发</button>
+              <button class="btn btn-sm btn-danger-outline" id="btnRemovePf">移除转发</button>
+            </div>
+            <pre class="code-box" id="toolPfBox">加载中...</pre>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>STUN 诊断与运行时日志级别</h2>
+            </div>
+            <div class="tool-block">
+              <div class="tool-label">实时调整 easytier-core 日志级别（无需重启）</div>
+              <div class="inline-form">
+                <select id="toolLogLevel">
+                  <option value="error">error</option>
+                  <option value="warn">warn</option>
+                  <option value="info" selected>info</option>
+                  <option value="debug">debug</option>
+                  <option value="trace">trace</option>
+                  <option value="off">off</option>
+                </select>
+                <button class="btn btn-sm btn-primary" id="btnSetLogLevel">应用级别</button>
+                <span class="meta-chip" id="currentLoggerChip">当前: -</span>
+              </div>
+            </div>
+            <div class="tool-block">
+              <div class="tool-label">STUN NAT 类型主动探测（耗时约 3-10 秒）</div>
+              <button class="btn btn-sm btn-secondary" id="btnRunStun">执行 STUN 测试</button>
+              <pre class="code-box" id="stunOutputBox" style="margin-top:8px">点击按钮执行探测...</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Peer Center 全局视图 & ACL 统计</h2>
+          </div>
+          <div class="two-col">
+            <pre class="code-box" id="toolPeerCenterBox">加载中...</pre>
+            <pre class="code-box" id="toolAclBox">加载中...</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: LOGS -->
+      <section class="tab-panel" id="tab-logs">
+        <div class="card">
+          <div class="card-header">
+            <h2>运行日志查看器</h2>
+            <div class="btn-group">
+              <select id="logFileSelect" class="select-sm"></select>
+              <select id="logLinesSelect" class="select-sm">
+                <option value="100">最近 100 行</option>
+                <option value="200" selected>最近 200 行</option>
+                <option value="500">最近 500 行</option>
+                <option value="1000">最近 1000 行</option>
+              </select>
+              <input id="logFilterInput" class="input-sm" placeholder="关键词过滤..." />
+              <label class="checkbox-label small-check">
+                <input type="checkbox" id="logAutoRefresh" checked />
+                <span>自动刷新</span>
+              </label>
+              <button class="btn btn-sm btn-ghost" id="btnRefreshLogs">刷新</button>
+            </div>
+          </div>
+          <pre class="log-viewer" id="logViewer">暂无日志内容</pre>
+        </div>
+      </section>
+
+      <!-- TAB 7: SYSTEM & TUN -->
+      <section class="tab-panel" id="tab-system">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>套件与宿主环境</h2>
+            </div>
+            <div class="kv-list" id="systemInfoList">加载中...</div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>监控采集设置</h2>
+            </div>
+            <div class="form-group">
+              <label>后台轮询间隔（秒，2 - 60）</label>
+              <input type="number" id="setPollSec" min="2" max="60" value="5" />
+            </div>
+            <div class="form-group">
+              <label>流量趋势历史采样点数（30 - 720）</label>
+              <input type="number" id="setHistSize" min="30" max="720" value="180" />
+            </div>
+            <button class="btn btn-primary" id="btnSaveSettings">保存设置</button>
+            <div class="prom-box">
+              <div class="tool-label">Prometheus 监控指标端点（当前实例）</div>
+              <code id="promEndpointUrl">/api/instances/default/prometheus</code>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>群晖 DSM 7 内核 TUN 模式就绪状态</h2>
+              <span class="card-sub">遵循 DSM 7 最小权限规范：默认以非 root 套件用户运行（推荐 <code>no_tun = true</code>）；如需创建虚拟网卡，可按需启用 TUN 授权</span>
+            </div>
+            <span class="status-pill" id="tunStatusPill">检测中</span>
+          </div>
+          <div class="tun-checks" id="tunChecksGrid"></div>
+          <div class="guide-box">
+            <div class="guide-title">如何开启 TUN 虚拟网卡模式（可选）</div>
+            <p>在 DSM 控制面板 → <strong>任务计划</strong> → 新增 → <strong>触发的任务（用户定义的脚本）</strong> → 账号选择 <code>root</code>，事件选择 <code>开机</code>，脚本内容填入：</p>
+            <div class="cmd-copy-row">
+              <code id="tunSetupCmd">/var/packages/SynoEasyTier/target/scripts/setup-tun.sh</code>
+              <button class="btn btn-sm btn-secondary" id="btnCopyTunCmd">复制命令</button>
+            </div>
+            <p class="muted">保存后右键「运行」一次即可加载 <code>tun.ko</code>、授权 <code>/dev/net/tun</code> 并为 <code>easytier-core</code> 赋予 <code>cap_net_admin,cap_net_raw</code> 能力，随后即可在实例配置中设置 <code>no_tun = false</code>。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- CREATE INSTANCE MODAL -->
+  <div class="modal-backdrop" id="createModal" style="display:none">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>新建 EasyTier 实例</h3>
+        <button class="btn-icon" id="btnCloseCreateModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>实例名称 *</label>
+            <input id="newInstName" placeholder="例如：my-net-relay" />
+          </div>
+          <div class="form-group">
+            <label>自定义 ID（可选，留空自动生成）</label>
+            <input id="newInstId" placeholder="仅字母数字与连字符" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>备注说明</label>
+          <input id="newInstDesc" placeholder="可选" />
+        </div>
+        <div class="form-group">
+          <label>初始 config.toml（留空则自动生成 DSM 7 默认模板）</label>
+          <textarea id="newInstToml" class="toml-editor small" spellcheck="false" placeholder="可直接粘贴已有 config.toml，或留空使用默认模板..."></textarea>
+        </div>
+        <div class="form-row-2">
+          <label class="checkbox-label"><input type="checkbox" id="newInstAutoStart" checked /><span>开机自动启动</span></label>
+          <label class="checkbox-label"><input type="checkbox" id="newInstStartNow" /><span>创建后立即启动</span></label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="btnCancelCreate">取消</button>
+        <button class="btn btn-primary" id="btnConfirmCreate">创建实例</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>szxypi 群晖 DSM 7.x 套件源 · Synology SPK Repository</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --border: #e2e8f0; --text: #0f172a;
+      --muted: #64748b; --primary: #0f766e; --primary-dark: #115e59; --accent: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .hero { background: linear-gradient(135deg, #0f172a 0%, #0f766e 55%, #1d4ed8 100%); color: #fff; padding: 42px 20px 48px; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    .hero h1 { margin: 0 0 8px; font-size: 28px; }
+    .hero p { margin: 0; opacity: 0.9; font-size: 15px; }
+    .feed-box {
+      margin-top: 22px; background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 12px; padding: 14px 16px; backdrop-filter: blur(8px);
+    }
+    .feed-label { font-size: 12.5px; opacity: 0.85; margin-bottom: 6px; }
+    .feed-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .feed-url {
+      flex: 1; min-width: 240px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: rgba(0,0,0,0.35); color: #e2e8f0; padding: 8px 12px; border-radius: 8px; font-size: 13.5px; word-break: break-all;
+    }
+    .main { padding: 28px 20px 60px; }
+    .notice { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 12px; padding: 14px 16px; margin-bottom: 22px; font-size: 13.5px; }
+    .notice code { background: rgba(0,0,0,0.06); padding: 1px 5px; border-radius: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(15,23,42,0.05); display: flex; flex-direction: column; gap: 12px; }
+    .card-head { display: flex; gap: 14px; align-items: flex-start; }
+    .icon { width: 58px; height: 58px; border-radius: 14px; flex-shrink: 0; border: 1px solid var(--border); }
+    .title-wrap { flex: 1; min-width: 0; }
+    .title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .title-row h3 { margin: 0; font-size: 16.5px; }
+    .badge { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+    .meta { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+    .desc { margin: 0; font-size: 13.5px; color: #334155; }
+    .changelog { background: #f8fafc; border-left: 3px solid var(--primary); padding: 8px 10px; border-radius: 6px; font-size: 12.5px; color: #334155; }
+    .hashes { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; display: flex; flex-direction: column; gap: 2px; }
+    .hashes span { font-family: sans-serif; font-weight: 600; }
+    .actions { margin-top: auto; padding-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 500; text-decoration: none; cursor: pointer; border: 1px solid transparent; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-light { background: #fff; color: #0f172a; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-ghost { background: transparent; color: var(--muted); }
+    .btn-ghost:hover { background: #e2e8f0; color: var(--text); }
+    footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 10px 20px 36px; }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <h1>szxypi 群晖 DSM 7.x 套件源</h1>
+      <p>自研群晖 DSM 7.x 套件仓库与套件中心源（x86_64 / AMD Ryzen R1000 / DS923+ 等主流机型）</p>
+      <div class="feed-box">
+        <div class="feed-label">DSM 套件中心 → 设置 → 套件来源 → 新增，粘贴当前套件源地址：</div>
+        <div class="feed-row">
+          <div class="feed-url" id="feed-url"></div>
+          <button class="btn btn-light" id="btn-copy">复制套件源地址</button>
+          <a class="btn btn-outline" href="./packages.json" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.3)">查看 packages.json</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="wrap">
+      <div class="notice" id="gh-pages-notice" style="display:none">
+        <strong>提示：</strong>你当前访问的是 GitHub Pages 静态镜像（仅支持浏览器预览与手动下载 <code>.spk</code>）。由于群晖 DSM 7 套件中心固定使用 HTTP <code>POST</code> 请求套件源，而 GitHub Pages 拒绝 POST，请在 Cloudflare Pages 或 Vercel 关联本仓库 <code>szxypi/synology-spk-repo</code> 后使用生成的 HTTPS 域名作为群晖套件源地址。
+      </div>
+      <div class="grid">
+        
+        <article class="card">
+          <div class="card-head">
+            <img class="icon" src="./icons/SynoDockerUpdater_256.png" alt="Docker 更新中心 (SynoDockerUpdater)" />
+            <div class="title-wrap">
+              <div class="title-row">
+                <h3>Docker 更新中心 (SynoDockerUpdater)</h3>
+                <span class="badge">v1.0.2-0001</span>
+              </div>
+              <div class="meta">
+                <code>SynoDockerUpdater</code> · 运维与容器 · DSM 7.0+ · x86_64 / r1000 · 2.97 MB
+              </div>
+            </div>
+          </div>
+          <p class="desc">群晖 Docker 容器与 Docker Compose 智能分组定时更新套件。支持自定义更新频次与时间、群晖 synowebapi 原生停机零误报、健康校验与失败自动回滚、按镜像源代理拉取及多通道通知。</p>
+          <div class="changelog"><strong>更新说明：</strong>v1.0.2: 支持 Compose/独立容器分组定时更新、群晖 synowebapi 原生停机零误报、健康检查失败自动回滚、按镜像源代理拉取与多通道通知。</div>
+          <div class="hashes">
+            <div><span>MD5:</span> <code>30926298bd6b5760b103b914d835a8d8</code></div>
+            <div><span>SHA-256:</span> <code>bc5278d2ee9357ec6e260fff...</code></div>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="https://github.com/szxypi/synology-spk-repo/releases/download/syno-docker-updater-v1.0.2/SynoDockerUpdater-1.0.2-0001-x86_64.spk">⬇ 下载 .spk 安装包</a>
+            <a class="btn btn-outline" href="https://github.com/szxypi/synology-spk-repo/tree/main/packages/syno-docker-updater" target="_blank" rel="noopener">查看源码</a>
+            <a class="btn btn-ghost" href="https://github.com/szxypi/synology-spk-repo/releases/tag/syno-docker-updater-v1.0.2" target="_blank" rel="noopener">Release</a>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <img class="icon" src="./icons/SynoEasyTier_256.png" alt="EasyTier 管理中心 (SynoEasyTier)" />
+            <div class="title-wrap">
+              <div class="title-row">
+                <h3>EasyTier 管理中心 (SynoEasyTier)</h3>
+                <span class="badge">v1.0.0-0001</span>
+              </div>
+              <div class="meta">
+                <code>SynoEasyTier</code> · 网络与组网 · DSM 7.0+ · x86_64 / r1000 · 12.80 MB
+              </div>
+            </div>
+          </div>
+          <p class="desc">群晖 EasyTier 组网管理与实时监控套件（内置 EasyTier v2.6.4）。支持多实例托管与开机自启、实时流量曲线与拓扑监控、Peer/Route/Proxy/VPN Portal 视图、可视化与 TOML 配置编辑（--check-config 安全校验与历史备份）、动态连接器/端口转发/STUN 诊断、实时日志及 DSM 7 TUN 模式向导。</p>
+          <div class="changelog"><strong>更新说明：</strong>v1.0.0: 内置 EasyTier v2.6.4，支持多实例开机自启、实时流量与拓扑监控、可视化/TOML 配置编辑、STUN 诊断及 DSM 7 TUN 模式向导。</div>
+          <div class="hashes">
+            <div><span>MD5:</span> <code>ad0e5c9747773db6f13d63fc3b805123</code></div>
+            <div><span>SHA-256:</span> <code>9aea9c2378821f836043e4a6...</code></div>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="https://github.com/szxypi/synology-spk-repo/releases/download/syno-easytier-v1.0.0/SynoEasyTier-1.0.0-0001-x86_64.spk">⬇ 下载 .spk 安装包</a>
+            <a class="btn btn-outline" href="https://github.com/szxypi/synology-spk-repo/tree/main/packages/syno-easytier" target="_blank" rel="noopener">查看源码</a>
+            <a class="btn btn-ghost" href="https://github.com/szxypi/synology-spk-repo/releases/tag/syno-easytier-v1.0.0" target="_blank" rel="noopener">Release</a>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <img class="icon" src="./icons/SynoRootAuth_256.png" alt="Root 授权中心 (SynoRootAuth)" />
+            <div class="title-wrap">
+              <div class="title-row">
+                <h3>Root 授权中心 (SynoRootAuth)</h3>
+                <span class="badge">v1.0.1-0001</span>
+              </div>
+              <div class="meta">
+                <code>SynoRootAuth</code> · 系统与安全 · DSM 7.0+ · x86_64 / r1000 · 2.92 MB
+              </div>
+            </div>
+          </div>
+          <p class="desc">群晖 DSM 7.x 统一 Root 授权中心。支持第三方/自研套件一键原生提权与升级自动保活、基于 Linux SO_PEERCRED 的类 Magisk 实时 Root Broker 代理审批、套件 Root 脚本 SHA-256 防篡改开机执行、Linux Capabilities (setcap) 精细赋权与完整安全审计。</p>
+          <div class="changelog"><strong>更新说明：</strong>v1.0.1: 群晖桌面原生内嵌窗口 + synocgid 会话无缝鉴权；支持套件一键原生提权与升级自动保活、类 Magisk 实时 Root Broker 审批、Root 脚本 SHA-256 防篡改开机执行及 setcap 能力管理。</div>
+          <div class="hashes">
+            <div><span>MD5:</span> <code>b25c48aa99e231968676db93de0e9c7e</code></div>
+            <div><span>SHA-256:</span> <code>3f79fd30abd830fa004ff41a...</code></div>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="https://github.com/szxypi/synology-spk-repo/releases/download/syno-root-auth-v1.0.1/SynoRootAuth-1.0.1-0001-x86_64.spk">⬇ 下载 .spk 安装包</a>
+            <a class="btn btn-outline" href="https://github.com/szxypi/synology-spk-repo/tree/main/packages/syno-root-auth" target="_blank" rel="noopener">查看源码</a>
+            <a class="btn btn-ghost" href="https://github.com/szxypi/synology-spk-repo/releases/tag/syno-root-auth-v1.0.1" target="_blank" rel="noopener">Release</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    共收录 3 个自研套件 · 最近更新：2026-12-12 05:12 UTC ·
+    <a href="https://github.com/szxypi/synology-spk-repo" target="_blank" rel="noopener">GitHub 仓库</a>
+  </footer>
+
+  <script>
+    const originUrl = window.location.origin + window.location.pathname.replace(/index\.html$/, '');
+    document.getElementById('feed-url').textContent = originUrl;
+    if (window.location.hostname.endsWith('github.io')) {
+      document.getElementById('gh-pages-notice').style.display = 'block';
+    }
+    document.getElementById('btn-copy').onclick = async () => {
+      await navigator.clipboard.writeText(originUrl).catch(() => {});
+      const btn = document.getElementById('btn-copy');
+      btn.textContent = '已复制 ✓';
+      setTimeout(() => btn.textContent = '复制套件源地址', 2000);
+    };
+  </script>
+</body>
+</html>

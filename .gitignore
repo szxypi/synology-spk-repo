@@ -1,0 +1,21 @@
+# Build artifacts & SPK outputs (published via GitHub Releases)
+dist/
+*.spk
+*.tgz
+SHA256SUMS.txt
+third_party/
+
+# Runtime data & logs
+data/
+*.log
+*.pid
+
+# OS & editor files
+.DS_Store
+._*
+.idea/
+.vscode/
+*.swp
+node_modules/
+.vercel/
+.wrangler/

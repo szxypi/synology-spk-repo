@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SynoRootAuth · 群晖 Root 授权中心</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Auth Overlay -->
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <svg viewBox="0 0 48 48" width="44" height="44" fill="none">
+          <rect width="48" height="48" rx="12" fill="url(#g1)"/>
+          <path d="M24 10L36 15V24.5C36 31.8 30.8 37.3 24 39.5C17.2 37.3 12 31.8 12 24.5V15L24 10Z" stroke="white" stroke-width="2.6" stroke-linejoin="round"/>
+          <circle cx="24" cy="22.5" r="3.2" fill="white"/>
+          <path d="M24 25.5V31" stroke="white" stroke-width="2.6" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#0f766e"/>
+              <stop offset="1" stop-color="#2563eb"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div>
+          <h1>SynoRootAuth</h1>
+          <p>群晖 DSM 7.x 统一 Root 授权中心</p>
+        </div>
+      </div>
+
+      <div id="auth-dsm-hint" class="info-banner">
+        <strong>提示：</strong>若你已在同一台 NAS 登录 DSM 管理员后台，请直接从 DSM 桌面打开本套件或刷新页面即可无缝鉴权；也可使用独立管理密码登录。
+      </div>
+
+      <!-- Login form -->
+      <form id="login-form" class="auth-form hidden">
+        <label class="field">
+          <span>独立管理密码</span>
+          <input type="password" id="login-password" placeholder="请输入管理密码" autocomplete="current-password" required />
+        </label>
+        <div id="login-error" class="form-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full">登录管理中心</button>
+      </form>
+
+      <!-- First-time setup form (when no password yet and no DSM session) -->
+      <form id="setup-form" class="auth-form hidden">
+        <div class="warn-banner">
+          当前尚未设置独立密码，也未检测到 DSM 管理员会话。你可以先在同域名登录 DSM 后刷新本页，或输入 NAS 上 <code>/var/packages/SynoRootAuth/var/setup.token</code> 中的初始化令牌来设置密码。
+        </div>
+        <label class="field">
+          <span>初始化令牌 (setup.token)</span>
+          <input type="text" id="setup-token" placeholder="粘贴 32 位十六进制令牌" required />
+        </label>
+        <label class="field">
+          <span>设置独立管理密码（至少 8 位）</span>
+          <input type="password" id="setup-password" minlength="8" placeholder="至少 8 位字符" required />
+        </label>
+        <div id="setup-error" class="form-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full">完成初始化并登录</button>
+      </form>
+
+      <div class="auth-footer">
+        <button type="button" id="btn-retry-dsm" class="btn btn-ghost btn-sm">重新检测 DSM 管理员会话</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+              <rect width="32" height="32" rx="8" fill="url(#g2)"/>
+              <path d="M16 6.5L24 10V16.2C24 21.1 20.6 24.8 16 26.2C11.4 24.8 8 21.1 8 16.2V10L16 6.5Z" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="16" cy="15" r="2.2" fill="white"/>
+              <path d="M16 17.2V20.8" stroke="white" stroke-width="2" stroke-linecap="round"/>
+              <defs>
+                <linearGradient id="g2" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#0f766e"/>
+                  <stop offset="1" stop-color="#2563eb"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">SynoRootAuth</div>
+            <div class="brand-sub" id="dsm-meta">群晖 Root 授权中心</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="daemon-pill" class="pill pill-muted">检测中...</span>
+        <button id="btn-global-lock" class="btn btn-sm btn-outline" title="开启后立即拒绝所有通过 Broker 发起的提权请求">
+          🔓 正常授权中
+        </button>
+        <span id="operator-pill" class="pill pill-info">admin</span>
+        <button id="btn-logout" class="btn btn-sm btn-ghost">退出</button>
+      </div>
+    </header>
+
+    <!-- Bootstrap banner if root daemon is not yet installed/running -->
+    <section id="bootstrap-banner" class="bootstrap-banner hidden">
+      <div class="bootstrap-head">
+        <div>
+          <h2>🚀 首次使用：一次性激活 Root 授权守护进程</h2>
+          <p>因 DSM 7 安全规范限制第三方套件无法直接以 root 安装，请按下方步骤<strong>仅执行一次</strong>初始化脚本；完成后即可在 Web 界面管理所有套件的 Root 权限，后续无需再进 SSH 或任务计划。</p>
+        </div>
+        <button id="btn-recheck-daemon" class="btn btn-primary">重新检测守护进程</button>
+      </div>
+      <div class="code-box">
+        <code id="bootstrap-cmd-text">/var/packages/SynoRootAuth/target/scripts/bootstrap-root.sh</code>
+        <button id="btn-copy-bootstrap" class="btn btn-sm btn-secondary">复制命令</button>
+      </div>
+      <ol class="bootstrap-steps">
+        <li>打开 DSM <strong>控制面板 → 任务计划 → 新增 → 触发的任务 → 用户定义的脚本</strong></li>
+        <li>用户账号选择 <strong>root</strong>，任务设置中粘贴上方命令并保存</li>
+        <li>选中该任务点击<strong>「运行」</strong>执行一次即可（守护进程会自动注册为开机自启 systemd 服务）</li>
+      </ol>
+    </section>
+
+    <div class="layout">
+      <nav class="sidebar">
+        <button class="nav-item active" data-tab="packages">
+          <span class="nav-icon">📦</span>
+          <span>套件一键提权</span>
+        </button>
+        <button class="nav-item" data-tab="broker">
+          <span class="nav-icon">🛡️</span>
+          <span>实时审批 &amp; Broker</span>
+          <span id="nav-pending-badge" class="badge badge-danger hidden">0</span>
+        </button>
+        <button class="nav-item" data-tab="scripts">
+          <span class="nav-icon">⚡</span>
+          <span>Root 脚本 &amp; 能力</span>
+        </button>
+        <button class="nav-item" data-tab="audit">
+          <span class="nav-icon">📜</span>
+          <span>安全审计日志</span>
+        </button>
+        <button class="nav-item" data-tab="guide">
+          <span class="nav-icon">🧩</span>
+          <span>开发者接入指南</span>
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <span class="nav-icon">⚙️</span>
+          <span>安全与系统设置</span>
+        </button>
+      </nav>
+
+      <main class="content">
+        <!-- Tab 1: Native Root Packages -->
+        <section id="tab-packages" class="tab-panel active">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">已受管 Root 套件</div>
+              <div class="stat-value" id="stat-managed-root">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Broker 授权策略</div>
+              <div class="stat-value" id="stat-broker-policies">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">待审批实时请求</div>
+              <div class="stat-value text-warn" id="stat-pending">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">开机 Root 脚本 / 能力</div>
+              <div class="stat-value" id="stat-boot-caps">0 / 0</div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="filter-group">
+              <button class="chip active" data-pkg-filter="thirdparty">第三方 / 自研套件</button>
+              <button class="chip" data-pkg-filter="managed">已授予 Root</button>
+              <button class="chip" data-pkg-filter="all">全部套件</button>
+            </div>
+            <div class="toolbar-right">
+              <input type="search" id="pkg-search" class="input-search" placeholder="搜索套件名称或作者..." />
+              <button id="btn-reconcile" class="btn btn-secondary btn-sm">🔄 立即校验保活</button>
+              <button id="btn-refresh-pkgs" class="btn btn-ghost btn-sm">刷新</button>
+            </div>
+          </div>
+
+          <div id="packages-list" class="card-grid"></div>
+        </section>
+
+        <!-- Tab 2: Live Approvals & Broker Policies -->
+        <section id="tab-broker" class="tab-panel hidden">
+          <div class="section-header">
+            <div>
+              <h2>待审批实时提权请求（类 Magisk 交互）</h2>
+              <p>当未授权的套件通过 <code>syno-root-exec</code> 或 <code>broker.sock</code> 申请 Root 执行时，请求会实时显示在此等待你的审批。</p>
+            </div>
+            <button id="btn-refresh-pending" class="btn btn-ghost btn-sm">刷新</button>
+          </div>
+          <div id="pending-list" class="stack-list"></div>
+
+          <div class="section-header mt-lg">
+            <div>
+              <h2>Broker 代理授权策略</h2>
+              <p>基于 Linux 内核 <code>SO_PEERCRED</code> 验证调用方 UID/PID 与套件身份，按套件精细控制允许执行的命令白名单。</p>
+            </div>
+            <button id="btn-new-policy" class="btn btn-primary btn-sm">+ 新增套件策略</button>
+          </div>
+          <div id="policies-table-wrap" class="card table-card"></div>
+        </section>
+
+        <!-- Tab 3: Root Scripts & Capabilities -->
+        <section id="tab-scripts" class="tab-panel hidden">
+          <div class="section-header">
+            <div>
+              <h2>套件 Root 脚本中心（自动发现 + SHA-256 防篡改）</h2>
+              <p>自动扫描所有套件的 <code>root-request.json</code> 声明及 <code>target/scripts/</code> 提权脚本（如 <code>setup-root-helper.sh</code>、<code>setup-tun.sh</code>）。开启开机自启后会锁定脚本哈希，文件变更时自动拒绝执行。</p>
+            </div>
+            <button id="btn-refresh-scripts" class="btn btn-ghost btn-sm">重新扫描</button>
+          </div>
+          <div id="scripts-list" class="stack-list"></div>
+
+          <div class="section-header mt-lg">
+            <div>
+              <h2>Linux File Capabilities (<code>setcap</code>) 精细赋权</h2>
+              <p>无需让整个套件以 root 运行，仅向指定二进制授予最小内核能力（例如给 EasyTier 授予 <code>cap_net_admin,cap_net_raw+ep</code> 启用 TUN）。</p>
+            </div>
+            <button id="btn-new-cap" class="btn btn-primary btn-sm">+ 授予二进制能力</button>
+          </div>
+          <div id="caps-table-wrap" class="card table-card"></div>
+        </section>
+
+        <!-- Tab 4: Audit Log -->
+        <section id="tab-audit" class="tab-panel hidden">
+          <div class="toolbar">
+            <div class="filter-group">
+              <button class="chip active" data-audit-cat="">全部</button>
+              <button class="chip" data-audit-cat="native_root">套件提权</button>
+              <button class="chip" data-audit-cat="broker">Broker 代理</button>
+              <button class="chip" data-audit-cat="script">Root 脚本</button>
+              <button class="chip" data-audit-cat="capability">文件能力</button>
+              <button class="chip" data-audit-cat="system">系统事件</button>
+            </div>
+            <div class="toolbar-right">
+              <input type="search" id="audit-search" class="input-search" placeholder="筛选目标套件或命令..." />
+              <button id="btn-refresh-audit" class="btn btn-ghost btn-sm">刷新</button>
+            </div>
+          </div>
+          <div id="audit-table-wrap" class="card table-card"></div>
+        </section>
+
+        <!-- Tab 5: Developer Integration Guide -->
+        <section id="tab-guide" class="tab-panel hidden">
+          <div class="card prose-card">
+            <h2>如何让你自研的群晖套件接入 SynoRootAuth</h2>
+            <p>提供三种由简到繁的接入方式，按你的套件安全需求灵活选用：</p>
+
+            <h3>方式一：零代码改造 —— 套件一键原生提权</h3>
+            <p>套件照常以 DSM 7 要求的 <code>"run-as": "package"</code> 打包安装；安装后在「套件一键提权」中勾选<strong>授予 Root</strong> 并开启<strong>升级自动保活</strong>，本套件会自动修改 <code>conf/privilege</code> 并重启目标套件，即使未来在套件中心覆盖升级也会在 15 秒内自动恢复 Root 权限。</p>
+
+            <h3>方式二：最小权限推荐 —— 统一 Root Broker CLI / Unix Socket</h3>
+            <p>业务套件保持非 root 安全运行，仅在需要 root 的瞬间调用 <code>/usr/local/bin/syno-root-exec</code>（首次触发时会自动推送到「实时审批」弹窗供管理员一键放行）：</p>
+            <pre class="code-block"><code># 1. 查看当前套件身份与授权状态
+/usr/local/bin/syno-root-exec --status
+
+# 2. 按需以 root 执行命令（等待管理员最多 60 秒审批）
+/usr/local/bin/syno-root-exec \
+  --reason "加载 TUN 驱动并创建虚拟网卡设备" \
+  --timeout 30 --wait 60 \
+  -- /sbin/insmod /lib/modules/tun.ko
+
+# 3. 也可以通过 HTTP over Unix Socket 直接调用（无需起子进程）
+curl --unix-socket /var/run/syno-root-auth/broker.sock \
+  -H "Content-Type: application/json" \
+  -d '{"command":"/usr/syno/bin/synowebapi","args":["--exec","api=SYNO.Core.System","method=info","version=1"],"reason":"查询系统状态"}' \
+  http://unix/v1/exec</code></pre>
+
+            <h3>方式三：声明式提权清单 —— <code>target/conf/root-request.json</code></h3>
+            <p>在你的 SPK 的 <code>target/conf/root-request.json</code> 中声明所需脚本、Linux Capabilities 与建议命令，安装后 SynoRootAuth 会自动发现并展示给管理员审阅授权：</p>
+            <pre class="code-block"><code>{
+  "description": "启用内核 TUN 设备与网络路由能力",
+  "scripts": [
+    {
+      "path": "scripts/setup-tun.sh",
+      "name": "初始化 /dev/net/tun 设备",
+      "run_on_boot": true
+    }
+  ],
+  "capabilities": [
+    {
+      "binary": "bin/easytier-core",
+      "caps": "cap_net_admin,cap_net_raw+ep"
+    }
+  ],
+  "broker_commands": [
+    "/sbin/insmod",
+    "/usr/bin/setcap"
+  ]
+}</code></pre>
+          </div>
+        </section>
+
+        <!-- Tab 6: Security & System Settings -->
+        <section id="tab-settings" class="tab-panel hidden">
+          <div class="settings-grid">
+            <div class="card">
+              <h3>独立管理密码</h3>
+              <p class="muted">设置后支持直接访问 <code>:9880</code> 端口登录，不依赖 DSM 浏览器会话。</p>
+              <form id="form-password" class="form-stack">
+                <label class="field" id="cur-pw-wrap">
+                  <span>当前密码</span>
+                  <input type="password" id="set-cur-pw" autocomplete="current-password" />
+                </label>
+                <label class="field">
+                  <span>新密码（至少 8 位）</span>
+                  <input type="password" id="set-new-pw" minlength="8" required autocomplete="new-password" />
+                </label>
+                <button type="submit" class="btn btn-primary">保存管理密码</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>鉴权与守护策略</h3>
+              <div class="form-stack">
+                <label class="toggle-row">
+                  <div>
+                    <strong>DSM 管理员会话无缝登录</strong>
+                    <div class="muted">自动校验同域名 DSM <code>id</code> Cookie 且验证属于 <code>administrators</code> 组</div>
+                  </div>
+                  <input type="checkbox" id="chk-dsm-auth" />
+                </label>
+
+                <label class="field">
+                  <span>升级保活巡检间隔（秒，5 ~ 3600）</span>
+                  <input type="number" id="set-watchdog-sec" min="5" max="3600" value="15" />
+                </label>
+
+                <label class="field">
+                  <span>Broker 默认审批等待超时（秒，5 ~ 300）</span>
+                  <input type="number" id="set-wait-sec" min="5" max="300" value="60" />
+                </label>
+
+                <button id="btn-save-daemon-settings" class="btn btn-primary">保存守护进程配置</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>守护进程运行信息</h3>
+              <dl id="daemon-info-dl" class="info-dl"></dl>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Reusable Modal -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-title">标题</h3>
+        <button id="modal-close" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

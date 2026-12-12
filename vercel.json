@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "functions": {
+    "api/spk.js": {
+      "includeFiles": "site/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/spk" },
+    { "source": "/spk", "destination": "/api/spk" },
+    { "source": "/packages.json", "destination": "/site/packages.json" },
+    { "source": "/icons/:file*", "destination": "/site/icons/:file*" }
+  ]
+}
