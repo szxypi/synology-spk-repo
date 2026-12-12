@@ -10,8 +10,10 @@
 | **Docker 更新中心 (SynoDockerUpdater)** | `1.0.2-0001` | Docker 容器与 Compose 智能分组定时更新、`synowebapi` 原生停机零误报、健康校验与失败自动回滚、按镜像源代理拉取及多通道通知 | [packages/syno-docker-updater](packages/syno-docker-updater) |
 | **EasyTier 管理中心 (SynoEasyTier)** | `1.0.0-0001` | 内置 EasyTier v2.6.4，多实例托管与开机自启、实时流量与拓扑监控、可视化/TOML 配置编辑、STUN 诊断与 DSM 7 TUN 向导 | [packages/syno-easytier](packages/syno-easytier) |
 
+- **群晖 DSM 7 套件源正式地址（Cloudflare Worker，已绑定自定义域名，国内直连 & 支持 `POST`）**：`https://spk.szxylee.cc/`
+- Cloudflare Workers 备用地址：`https://synology-spk-repo.szxypi7285.workers.dev/`
 - GitHub Pages 展示与直链下载页：`https://szxypi.github.io/synology-spk-repo/`
-- 所有 `.spk` 安装包均托管在 [GitHub Releases](https://github.com/szxypi/synology-spk-repo/releases)。
+- 所有 `.spk` 安装包均托管在 [GitHub Releases](https://github.com/szxypi/synology-spk-repo/releases)，Worker 会自动从 `packages.json` 拉取最新清单（3 分钟边缘缓存）并代理 `/icons/*` 与 `/download/*` 加速群晖安装。
 
 ## 一键部署为群晖 HTTPS 套件源（支持 DSM 7 `POST` 请求）
 
@@ -36,7 +38,7 @@
 1. 打开 DSM **套件中心 → 设置 → 常规**，将信任层级设为 **「任何发行者」**（自研未签名套件需此选项）。
 2. 切换到 **「套件来源」** 标签页 → 点击 **「新增」**：
    - 名称：`szxypi 自研套件源`
-   - 位置：填入上方 Cloudflare Pages 或 Vercel 部署好的 HTTPS 地址（例如 `https://synology-spk-repo.pages.dev/`）
+   - 位置：`https://spk.szxylee.cc/`
 3. 点击确定后，回到套件中心左侧 **「社群」** 分类即可看到全部 3 个套件，直接点击安装或更新。
 
 ## 后续新增或升级套件流程
