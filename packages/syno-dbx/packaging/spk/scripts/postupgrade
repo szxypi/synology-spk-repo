@@ -1,0 +1,4 @@
+#!/bin/sh
+PKG_VAR="${SYNOPKG_PKGVAR:-/var/packages/SynoDBX/var}"
+mkdir -p "${PKG_VAR}"
+exit 0

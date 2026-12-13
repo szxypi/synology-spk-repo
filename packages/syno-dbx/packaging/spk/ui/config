@@ -1,0 +1,13 @@
+{
+    ".url": {
+        "SYNO.SDS.SynoDBX.Application": {
+            "title": "DBX 数据库管理",
+            "desc": "群晖 DBX 多数据库管理与监控套件",
+            "icon": "images/icon_{0}.png",
+            "type": "url",
+            "protocol": "http",
+            "port": "9885",
+            "allUsers": false
+        }
+    }
+}

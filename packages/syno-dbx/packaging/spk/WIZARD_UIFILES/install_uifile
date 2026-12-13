@@ -1,0 +1,61 @@
+[
+    {
+        "step_title": "DBX 服务端口与安全配置",
+        "items": [
+            {
+                "type": "textfield",
+                "desc": "设置 DBX Web 工作台监听端口（默认 4224，套件控制台固定为 9885）：",
+                "subitems": [
+                    {
+                        "key": "wizard_dbx_port",
+                        "desc": "DBX Web 端口",
+                        "defaultValue": "4224",
+                        "validator": {
+                            "allowBlank": false,
+                            "fn": "{var v=Number(arguments[0]); if(!Number.isInteger(v)||v<1||v>65535){return '请输入 1 到 65535 之间的整数端口号';} if(v===9885){return '9885 为套件控制台固定端口，请选择其他端口';} return true;}"
+                        }
+                    },
+                    {
+                        "key": "wizard_dbx_upload_mb",
+                        "desc": "最大上传大小 (MB)",
+                        "defaultValue": "1024",
+                        "validator": {
+                            "allowBlank": false,
+                            "regex": {
+                                "expr": "/^[1-9][0-9]{0,4}$/",
+                                "errorText": "请输入 1 到 65536 之间的整数"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                "type": "password",
+                "desc": "可选：预设 DBX Web 登录密码（若留空，首次打开 DBX 网页时将提示您自主设置密码）：",
+                "subitems": [
+                    {
+                        "key": "wizard_dbx_password",
+                        "desc": "DBX 登录密码（可选）",
+                        "defaultValue": ""
+                    }
+                ]
+            },
+            {
+                "type": "multiselect",
+                "desc": "运行模式与安全选项：",
+                "subitems": [
+                    {
+                        "key": "wizard_single_port_mode",
+                        "desc": "单端口反代模式（仅监听 127.0.0.1 并挂载在控制台 /dbx/ 路径，适合仅开放 9885 端口反代）",
+                        "defaultValue": false
+                    },
+                    {
+                        "key": "wizard_dbx_disable_pw",
+                        "desc": "禁用 DBX 登录密码（仅建议受信任纯内网使用）",
+                        "defaultValue": false
+                    }
+                ]
+            }
+        ]
+    }
+]

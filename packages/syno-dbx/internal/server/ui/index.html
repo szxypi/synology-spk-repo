@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SynoDBX — 群晖 DBX 数据库管理套件</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="login-overlay" class="overlay hidden">
+    <form id="login-form" class="login-card">
+      <div class="login-brand">
+        <div class="brand-badge">DBX</div>
+        <div>
+          <h1>SynoDBX 套件控制台</h1>
+          <p>请使用群晖 DSM 账号登录以管理 DBX 服务</p>
+        </div>
+      </div>
+      <div id="login-error" class="alert alert-danger hidden"></div>
+      <label class="field">
+        <span>DSM 用户名</span>
+        <input id="login-user" type="text" autocomplete="username" required placeholder="例如 admin" />
+      </label>
+      <label class="field">
+        <span>密码</span>
+        <input id="login-pass" type="password" autocomplete="current-password" required />
+      </label>
+      <label id="login-otp-wrap" class="field hidden">
+        <span>二步验证动态口令 (OTP)</span>
+        <input id="login-otp" type="text" inputmode="numeric" placeholder="6 位验证码" />
+      </label>
+      <button type="submit" class="btn btn-primary btn-full">登录控制台</button>
+    </form>
+  </div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">DBX</div>
+        <div>
+          <div class="brand-title-row">
+            <h1>DBX 数据库管理中心</h1>
+            <span id="version-badge" class="pill pill-muted">DBX v0.6.80</span>
+            <span id="status-pill" class="pill pill-muted">检测中...</span>
+            <span id="mode-pill" class="pill pill-muted hidden">单端口反代</span>
+          </div>
+          <p class="subtitle">群晖 DSM 7 原生静态套件 · 100+ 数据库 / SQL / ER 图 / AI 助手 / MCP Server</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <a id="open-dbx-btn" class="btn btn-primary" href="#" target="_blank" rel="noopener">
+          打开 DBX 工作台 ↗
+        </a>
+        <button id="btn-start" class="btn btn-secondary" type="button">启动</button>
+        <button id="btn-restart" class="btn btn-secondary" type="button">重启</button>
+        <button id="btn-stop" class="btn btn-danger-ghost" type="button">停止</button>
+        <button id="btn-logout" class="btn btn-ghost hidden" type="button">退出登录</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="overview">概览与发现</button>
+      <button class="tab" data-tab="settings">DBX 运行配置</button>
+      <button class="tab" data-tab="backups">数据与备份管理</button>
+      <button class="tab" data-tab="mcp">Web MCP 与安全</button>
+      <button class="tab" data-tab="logs">实时日志</button>
+    </nav>
+
+    <!-- Tab 1: Overview & Discovery -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="metrics-grid">
+        <div class="card metric-card">
+          <span class="metric-label">DBX 服务状态</span>
+          <strong id="m-status" class="metric-val">-</strong>
+          <span id="m-pid" class="metric-sub">PID: -</span>
+        </div>
+        <div class="card metric-card">
+          <span class="metric-label">监听端口 &amp; 探针</span>
+          <strong id="m-port" class="metric-val">-</strong>
+          <span id="m-health" class="metric-sub">延迟: -</span>
+        </div>
+        <div class="card metric-card">
+          <span class="metric-label">内存、FD 与运行时长</span>
+          <strong id="m-rss" class="metric-val">-</strong>
+          <span id="m-uptime" class="metric-sub">运行时长: -</span>
+        </div>
+        <div class="card metric-card">
+          <span class="metric-label">数据、插件与 Java 环境</span>
+          <strong id="m-storage" class="metric-val">-</strong>
+          <span id="m-java" class="metric-sub">Java/JDBC: -</span>
+        </div>
+      </div>
+
+      <div id="nas-ips-bar" class="card ip-bar hidden">
+        <span class="metric-label">本机可达局域网 / 组网 IP：</span>
+        <div id="nas-ips-list" class="ip-chips"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>群晖本地数据库端口发现</h2>
+              <p>探测本机常见数据库监听端口，点击可复制连接地址并在 DBX 中添加</p>
+            </div>
+            <button id="btn-refresh-overview" class="btn btn-ghost btn-sm" type="button">刷新探测</button>
+          </div>
+          <div id="local-db-list" class="list-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Docker 数据库容器发现</h2>
+              <p>自动识别 Container Manager 中运行的数据库/中间件容器（含 host 与 bridge 端口映射）</p>
+            </div>
+          </div>
+          <div id="docker-db-box" class="list-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: DBX Runtime Config -->
+    <section id="tab-settings" class="tab-panel">
+      <form id="settings-form" class="card form-card">
+        <div class="card-head">
+          <div>
+            <h2>DBX 引擎参数配置</h2>
+            <p>支持直连端口与单端口反向代理模式；修改后点击「保存并重启 DBX」立即生效。</p>
+          </div>
+          <div class="btn-row">
+            <button id="btn-preset-singleport" class="btn btn-ghost btn-sm" type="button">切换单端口反代 (/dbx)</button>
+            <button id="btn-save-only" class="btn btn-secondary" type="button">仅保存</button>
+            <button type="submit" class="btn btn-primary">保存并重启 DBX</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>DBX Web 端口 (DBX_PORT)</span>
+            <input id="cfg-port" type="number" min="1" max="65535" required />
+            <small>默认 4224（不可与控制台端口 9885 冲突）</small>
+          </label>
+          <label class="field">
+            <span>监听地址 (DBX_BIND_ADDR)</span>
+            <select id="cfg-bind">
+              <option value="0.0.0.0">0.0.0.0（允许局域网/全网卡直连）</option>
+              <option value="127.0.0.1">127.0.0.1（仅限本机或反代访问）</option>
+            </select>
+            <small>使用控制台单端口代理 (/dbx) 或群晖反代时建议设为 127.0.0.1</small>
+          </label>
+          <label class="field">
+            <span>URL 路径前缀 (DBX_PUBLIC_BASE_PATH)</span>
+            <input id="cfg-basepath" type="text" placeholder="/" />
+            <small>设为 /dbx 时，控制台 (:9885/dbx/) 将自动反向代理 DBX 全部 HTTP/SSE/WS</small>
+          </label>
+          <label class="field">
+            <span>最大上传文件大小 MB (DBX_MAX_UPLOAD_MB)</span>
+            <input id="cfg-upload" type="number" min="1" max="65536" />
+            <small>默认 1024 MB（用于 SQL/CSV/Excel 导入）</small>
+          </label>
+          <label class="field">
+            <span>固定环境变量密码 (DBX_PASSWORD)</span>
+            <input id="cfg-password" type="password" placeholder="留空不更改；未设置则由网页首次初始化" autocomplete="new-password" />
+            <small id="cfg-password-hint">当前状态：-</small>
+          </label>
+          <label class="field">
+            <span>登录验证码策略 (DBX_WEB_CAPTCHA)</span>
+            <select id="cfg-captcha">
+              <option value="auto">auto（失败后自动触发，推荐）</option>
+              <option value="always">always（每次登录均需验证码）</option>
+              <option value="off">off（关闭验证码）</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>自定义备份目录 (DBX_BACKUP_ROOT)</span>
+            <div class="input-with-btn">
+              <input id="cfg-backup-root" type="text" placeholder="留空使用默认 dbx-data/backups" />
+              <button class="btn btn-ghost btn-sm" type="button" data-check-path="cfg-backup-root">检测权限</button>
+            </div>
+            <small>若指向共享文件夹，需在 DSM 共享文件夹权限的「系统内部用户」中为 SynoDBX 授权</small>
+          </label>
+          <label class="field">
+            <span>Java 可执行文件路径 (DBX_JAVA_BIN)</span>
+            <div class="input-with-btn">
+              <input id="cfg-java-bin" type="text" placeholder="自动探测或填写 /var/packages/Java17/..." />
+              <button class="btn btn-ghost btn-sm" type="button" data-check-path="cfg-java-bin">检测路径</button>
+            </div>
+            <small>达梦、人大金仓、Oracle 等 JDBC 驱动插件需要 JRE 17+</small>
+          </label>
+          <label class="field">
+            <span>文档笔记允许根目录 (DBX_DOCS_NOTES_ROOTS)</span>
+            <div class="input-with-btn">
+              <input id="cfg-notes-roots" type="text" placeholder="可选，多个路径以冒号分隔" />
+              <button class="btn btn-ghost btn-sm" type="button" data-check-path="cfg-notes-roots">检测权限</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>日志级别 (RUST_LOG)</span>
+            <input id="cfg-rust-log" type="text" placeholder="dbx_web=info,tower_http=info" />
+          </label>
+        </div>
+
+        <div id="path-check-result" class="empty-hint hidden"></div>
+
+        <div class="checks-row">
+          <label class="check">
+            <input id="cfg-autostart" type="checkbox" />
+            <span>随套件自动启动 DBX 进程</span>
+          </label>
+          <label class="check">
+            <input id="cfg-clear-password" type="checkbox" />
+            <span>清除环境变量固定密码（改回网页自主密码）</span>
+          </label>
+          <label class="check">
+            <input id="cfg-disable-pw" type="checkbox" />
+            <span>禁用 DBX 登录密码 (DBX_DISABLE_PASSWORD=1，仅限受信任内网)</span>
+          </label>
+          <label class="check">
+            <input id="cfg-disable-pw-viewer" type="checkbox" />
+            <span>禁止前端明文查看已保存的连接密码</span>
+          </label>
+          <label class="check">
+            <input id="cfg-cookie-secure" type="checkbox" />
+            <span>启用 Cookie Secure 标志（仅 HTTPS 反代访问时开启）</span>
+          </label>
+        </div>
+      </form>
+    </section>
+
+    <!-- Tab 3: Backups & Snapshots -->
+    <section id="tab-backups" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>完整数据目录快照导出与恢复</h2>
+            <p>导出时自动短暂停机（约 1 秒）以刷盘 SQLite WAL 日志并连同加密密钥一并归档，确保跨机器恢复 100% 一致。</p>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-primary" href="/api/backup/export?quiesce=1">一致性快照导出 (.tar.gz)</a>
+            <label class="btn btn-secondary upload-btn">
+              上传归档恢复
+              <input id="restore-file-input" type="file" accept=".tar.gz,.tgz,application/gzip" class="hidden" />
+            </label>
+          </div>
+        </div>
+        <div class="info-grid">
+          <div><span class="k">DBX 数据目录</span><code id="info-datadir">-</code></div>
+          <div><span class="k">备份根目录</span><code id="info-backuproot">-</code></div>
+          <div><span class="k">主库 + WAL 大小</span><code id="info-dbsize">-</code></div>
+          <div><span class="k">工作台入口</span><code id="info-dbxurl">-</code></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>DBX 定时/手动备份文件 (DBX_BACKUP_ROOT)</h2>
+            <p>查看、下载或清理 DBX 在备份目录生成的数据库备份文件</p>
+          </div>
+          <button id="btn-refresh-backups" class="btn btn-ghost btn-sm" type="button">刷新列表</button>
+        </div>
+        <div id="backup-files-list" class="list-box"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Web MCP & Console Security -->
+    <section id="tab-mcp" class="tab-panel">
+      <div class="two-col">
+        <div class="card form-card">
+          <div class="card-head">
+            <div>
+              <h2>DBX Web MCP Server</h2>
+              <p>允许 Claude Code、Cursor、Codex 等 AI Agent 通过 HTTP Bearer Token 直接查询你在 DBX 中配置的数据库。</p>
+            </div>
+            <button id="btn-rotate-mcp" class="btn btn-primary btn-sm" type="button">生成 / 轮换 Token 并重启</button>
+          </div>
+          <div class="form-grid single">
+            <label class="field">
+              <span>MCP Bearer Token (DBX_WEB_MCP_TOKEN)</span>
+              <input id="mcp-token" type="password" placeholder="留空保持不变；点击右上角按钮可自动生成" />
+              <small id="mcp-token-hint">当前状态：-</small>
+            </label>
+            <label class="field">
+              <span>允许的 Host 头 (DBX_WEB_MCP_ALLOWED_HOSTS)</span>
+              <div class="input-with-btn">
+                <input id="mcp-hosts" type="text" placeholder="例如 192.168.1.10:4224,nas.example.com" />
+                <button id="btn-fill-host" class="btn btn-ghost btn-sm" type="button">填入当前地址</button>
+              </div>
+              <small>通过局域网 IP 或域名访问 /mcp 时必须包含对应的 Host[:Port]</small>
+            </label>
+            <label class="field">
+              <span>允许的 Origin (DBX_WEB_MCP_ALLOWED_ORIGINS)</span>
+              <input id="mcp-origins" type="text" placeholder="可选，逗号分隔" />
+            </label>
+            <label class="check">
+              <input id="mcp-clear" type="checkbox" />
+              <span>清除环境变量 MCP Token（改为在 DBX 网页「设置 → Web MCP」中管理）</span>
+            </label>
+          </div>
+          <div class="snippet-box">
+            <div class="snippet-head">
+              <span>MCP 客户端配置示例 (Streamable HTTP)</span>
+              <button id="btn-copy-mcp" class="btn btn-ghost btn-sm" type="button">复制 JSON</button>
+            </div>
+            <pre id="mcp-snippet"></pre>
+          </div>
+        </div>
+
+        <div class="card form-card">
+          <div class="card-head">
+            <div>
+              <h2>控制台访问安全与 Docker 接入</h2>
+              <p>控制本套件管理台 (:9885) 的群晖 DSM 登录验证与 Docker Socket 路径。</p>
+            </div>
+            <button id="btn-save-security" class="btn btn-secondary btn-sm" type="button">保存安全设置</button>
+          </div>
+          <div class="form-grid single">
+            <label class="check">
+              <input id="auth-enabled" type="checkbox" />
+              <span>启用群晖 DSM 账号登录验证</span>
+            </label>
+            <label class="check">
+              <input id="auth-external-only" type="checkbox" />
+              <span>仅公网 / 反向代理访问时要求登录（局域网直连免密）</span>
+            </label>
+            <label class="field">
+              <span>允许登录的 DSM 用户名白名单</span>
+              <input id="auth-allowed-users" type="text" placeholder="留空允许所有 DSM 账号，多个用逗号分隔" />
+            </label>
+            <label class="field">
+              <span>本地 DSM API 地址</span>
+              <input id="auth-dsm-url" type="text" placeholder="http://127.0.0.1:5000" />
+            </label>
+            <label class="field">
+              <span>Docker Engine 接口地址</span>
+              <input id="cfg-docker-ep" type="text" placeholder="unix:///var/run/docker.sock" />
+              <small>如未授权访问 socket，可填入 docker-socket-proxy TCP 地址</small>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 5: Logs -->
+    <section id="tab-logs" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>DBX 实时运行日志</h2>
+            <p>显示 dbx-web 进程输出与 SynoDBX 守护日志（自动保留最新 600 行，单文件上限 10 MB 自动轮转）</p>
+          </div>
+          <div class="btn-row">
+            <input id="log-filter" class="input-sm" type="search" placeholder="关键字过滤..." />
+            <label class="check">
+              <input id="log-autofollow" type="checkbox" checked />
+              <span>自动刷新</span>
+            </label>
+            <button id="btn-refresh-logs" class="btn btn-secondary btn-sm" type="button">刷新</button>
+            <button id="btn-copy-logs" class="btn btn-ghost btn-sm" type="button">复制</button>
+            <a class="btn btn-ghost btn-sm" href="/api/logs/download">下载日志</a>
+          </div>
+        </div>
+        <pre id="logs-view" class="logs-view">加载中...</pre>
+      </div>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

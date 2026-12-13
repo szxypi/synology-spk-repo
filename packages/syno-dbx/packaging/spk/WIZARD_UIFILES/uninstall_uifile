@@ -1,0 +1,18 @@
+[
+    {
+        "step_title": "卸载数据保留选项",
+        "items": [
+            {
+                "type": "multiselect",
+                "desc": "DBX 连接配置、加密密钥、已保存 SQL 及备份保存在套件数据目录中：",
+                "subitems": [
+                    {
+                        "key": "wizard_remove_data",
+                        "desc": "卸载时彻底清除 DBX 数据与备份目录（取消勾选则保留数据以便重装恢复）",
+                        "defaultValue": false
+                    }
+                ]
+            }
+        ]
+    }
+]

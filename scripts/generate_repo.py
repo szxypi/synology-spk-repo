@@ -24,6 +24,12 @@ ICONS_DIR = os.path.join(SITE_DIR, "icons")
 
 # Registry mapping package name -> release tag & changelog
 PACKAGE_META = {
+    "SynoDBX": {
+        "slug": "syno-dbx",
+        "tag": "syno-dbx-v0.6.80",
+        "changelog": "v0.6.80-0002: 基于 t8y2/dbx v0.6.80 静态二进制构建（支持 x86_64 与 ARMv8），支持 100+ 数据库、单端口反代模式 (/dbx)、SQLite WAL 一致性快照导出与原子恢复、NAS/Docker 数据库发现及 Web MCP Server。",
+        "category": "数据库与开发",
+    },
     "SynoDockerUpdater": {
         "slug": "syno-docker-updater",
         "tag": "syno-docker-updater-v1.0.2",
@@ -139,6 +145,8 @@ def render_html(entries: list) -> str:
     cards = []
     for e in entries:
         size_mb = e["size"] / (1024 * 1024)
+        archs = e.get("_archs", [])
+        arch_label = "ARMv8 (rtd1296 / rtd1619b)" if "armv8" in archs else "x86_64 / r1000"
         cards.append(f"""
         <article class="card">
           <div class="card-head">
@@ -149,7 +157,7 @@ def render_html(entries: list) -> str:
                 <span class="badge">v{html.escape(e['version'])}</span>
               </div>
               <div class="meta">
-                <code>{html.escape(e['package'])}</code> · {html.escape(e['_category'])} · DSM 7.0+ · x86_64 / r1000 · {size_mb:.2f} MB
+                <code>{html.escape(e['package'])}</code> · {html.escape(e['_category'])} · DSM 7.0+ · {arch_label} · {size_mb:.2f} MB
               </div>
             </div>
           </div>

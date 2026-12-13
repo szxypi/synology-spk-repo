@@ -1,0 +1,7 @@
+#!/bin/sh
+PKG_DEST="${SYNOPKG_PKGDEST:-/var/packages/SynoDBX/target}"
+PKG_VAR="${SYNOPKG_PKGVAR:-/var/packages/SynoDBX/var}"
+
+mkdir -p "${PKG_VAR}"
+"${PKG_DEST}/bin/syno-dbx" init-config -data "${PKG_VAR}"
+exit 0
