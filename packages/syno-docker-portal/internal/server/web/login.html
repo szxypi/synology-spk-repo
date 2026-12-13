@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>登录 · Docker 应用门户</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <script>
+    (function(){
+      var s = localStorage.getItem("syno_portal_style") || "sonoma";
+      document.documentElement.setAttribute("data-style", s);
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      padding: 32px 28px 26px;
+      border-radius: var(--radius-lg);
+      background: var(--surface-strong);
+      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .login-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+    .login-head img {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      box-shadow: var(--icon-shadow);
+    }
+    .login-head h1 { font-size: 20px; font-weight: 700; }
+    .login-head p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+    .login-form { display: flex; flex-direction: column; gap: 14px; }
+    .login-error {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: var(--danger);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .login-submit {
+      width: 100%;
+      height: 42px;
+      justify-content: center;
+      font-size: 14.5px;
+    }
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .oidc-btn {
+      width: 100%;
+      height: 42px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .login-foot {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-ambient" aria-hidden="true"></div>
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-head">
+        <img src="/favicon.svg" alt="Docker 应用门户" />
+        <h1 id="loginTitle">Docker 应用门户</h1>
+        <p id="loginSubtitle">外网访问受保护，请使用群晖 DSM 账号验证身份</p>
+      </div>
+
+      <div id="loginError" class="login-error hidden"></div>
+
+      <div id="oidcPrimaryWrap" class="hidden">
+        <a id="btnOidcPrimary" href="/api/auth/oidc/login" class="btn-primary login-submit" style="text-decoration:none">
+          使用群晖 SSO 登录
+        </a>
+      </div>
+
+      <form id="dsmForm" class="login-form">
+        <label class="field">
+          <span>群晖 DSM 账号</span>
+          <input id="username" type="text" autocomplete="username" required placeholder="例如：singlife" />
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input id="password" type="password" autocomplete="current-password" required placeholder="请输入群晖账号密码" />
+        </label>
+        <label class="field hidden" id="otpWrap">
+          <span>两步验证（2FA / OTP 动态码）</span>
+          <input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="请输入 6 位动态验证码" />
+        </label>
+        <button type="submit" id="btnSubmit" class="btn-primary login-submit">使用群晖账号登录</button>
+      </form>
+
+      <div id="oidcAltWrap" class="hidden">
+        <div class="divider">或</div>
+        <a id="btnOidcAlt" href="/api/auth/oidc/login" class="btn-secondary oidc-btn" style="text-decoration:none; margin-top:10px;">
+          使用群晖 SSO (OIDC) 登录
+        </a>
+      </div>
+
+      <div class="login-foot">由 SynoDockerPortal 提供外网会话保护 · 支持 DSM 2FA</div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const params = new URLSearchParams(window.location.search);
+      const next = params.get("next") || "/";
+      const errParam = params.get("error");
+      const errEl = document.getElementById("loginError");
+
+      function showErr(msg) {
+        if (!msg) { errEl.classList.add("hidden"); return; }
+        errEl.textContent = msg;
+        errEl.classList.remove("hidden");
+      }
+      if (errParam) showErr(errParam);
+
+      const oidcHref = "/api/auth/oidc/login?next=" + encodeURIComponent(next);
+      document.getElementById("btnOidcPrimary").href = oidcHref;
+      document.getElementById("btnOidcAlt").href = oidcHref;
+
+      fetch("/api/auth/status")
+        .then(r => r.json())
+        .then(st => {
+          if (st.style) {
+            document.documentElement.setAttribute("data-style", st.style);
+            try { localStorage.setItem("syno_portal_style", st.style); } catch {}
+          }
+          if (st.portal_title) {
+            document.getElementById("loginTitle").textContent = st.portal_title;
+            document.title = "登录 · " + st.portal_title;
+          }
+          if (st.authenticated) {
+            window.location.replace(next);
+            return;
+          }
+          if (st.mode === "oidc" && st.oidc_configured) {
+            document.getElementById("oidcPrimaryWrap").classList.remove("hidden");
+            document.getElementById("dsmForm").classList.add("hidden");
+            document.getElementById("loginSubtitle").textContent = "外网访问受保护，请通过群晖 SSO 单点登录";
+          } else if (st.oidc_configured) {
+            document.getElementById("oidcAltWrap").classList.remove("hidden");
+          }
+        })
+        .catch(() => {});
+
+      document.getElementById("dsmForm").addEventListener("submit", async function(e) {
+        e.preventDefault();
+        showErr("");
+        const btn = document.getElementById("btnSubmit");
+        btn.disabled = true;
+        btn.textContent = "正在验证...";
+        try {
+          const res = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: document.getElementById("username").value.trim(),
+              password: document.getElementById("password").value,
+              otp_code: document.getElementById("otpCode").value.trim()
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            if (data.require_otp) {
+              document.getElementById("otpWrap").classList.remove("hidden");
+              document.getElementById("otpCode").focus();
+            }
+            showErr(data.error || "登录失败");
+            return;
+          }
+          window.location.replace(next);
+        } catch (err) {
+          showErr("网络异常：" + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "使用群晖账号登录";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Docker 应用门户</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="180x180" href="/favicon.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/favicon.png" />
+  <script>
+    (function(){
+      var s = localStorage.getItem("syno_portal_style") || "sonoma";
+      document.documentElement.setAttribute("data-style", s);
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="bg-ambient" aria-hidden="true"></div>
+
+  <div class="shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="10" fill="url(#brandGrad)"/>
+            <rect x="7" y="15" width="5" height="5" rx="1.2" fill="#fff"/>
+            <rect x="13.5" y="15" width="5" height="5" rx="1.2" fill="#fff"/>
+            <rect x="20" y="15" width="5" height="5" rx="1.2" fill="#fff"/>
+            <rect x="13.5" y="9" width="5" height="5" rx="1.2" fill="#fff" opacity="0.9"/>
+            <rect x="20" y="9" width="5" height="5" rx="1.2" fill="#fff" opacity="0.9"/>
+            <path d="M6 22.5C6 22.5 9.5 27.5 18 27.5C26.5 27.5 30.5 23 30.5 20.5C29 21.2 27.2 21.2 26 20.5C24.5 22.5 21 23 18 23H6V22.5Z" fill="#fff"/>
+            <defs>
+              <linearGradient id="brandGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0284c7"/>
+                <stop offset="1" stop-color="#2563eb"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 id="portalTitle">Docker 应用门户</h1>
+          <div class="brand-sub" id="statusSummary">正在连接 Docker...</div>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜索应用、容器或端口（回车直达）..." autocomplete="off" />
+        <kbd class="search-kbd">/</kbd>
+      </div>
+
+      <div class="actions">
+        <button id="btnViewMode" class="icon-btn" title="切换图标/卡片视图">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+        </button>
+        <div class="style-switcher" id="styleSwitcher">
+          <button id="btnStyleMenu" class="style-trigger" type="button" title="切换门户风格主题">
+            <span class="style-swatch" id="currentStyleSwatch"></span>
+            <span class="style-label" id="currentStyleLabel">液态玻璃</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <div id="stylePopover" class="style-popover hidden" role="menu">
+            <div class="style-popover-title">选择门户风格</div>
+            <button type="button" class="style-option" data-style-pick="sonoma">
+              <span class="opt-swatch swatch-sonoma"></span>
+              <span class="opt-meta"><strong>液态玻璃</strong><small>Sonoma 极光暗色玻璃（默认）</small></span>
+            </button>
+            <button type="button" class="style-option" data-style-pick="dsm">
+              <span class="opt-swatch swatch-dsm"></span>
+              <span class="opt-meta"><strong>群晖原生</strong><small>DSM 7 明亮通透蓝白风格</small></span>
+            </button>
+            <button type="button" class="style-option" data-style-pick="bento">
+              <span class="opt-swatch swatch-bento"></span>
+              <span class="opt-meta"><strong>极简暖白</strong><small>瑞士暖纸 Bento 轻盈卡片</small></span>
+            </button>
+            <button type="button" class="style-option" data-style-pick="cyber">
+              <span class="opt-swatch swatch-cyber"></span>
+              <span class="opt-meta"><strong>暗夜霓虹</strong><small>黑曜石点阵 + 霓虹微光</small></span>
+            </button>
+            <button type="button" class="style-option" data-style-pick="nord">
+              <span class="opt-swatch swatch-nord"></span>
+              <span class="opt-meta"><strong>北欧极光</strong><small>Nord 低对比护眼冷灰</small></span>
+            </button>
+          </div>
+        </div>
+        <button id="btnRefresh" class="icon-btn" title="立即刷新容器列表">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>
+          </svg>
+        </button>
+        <button id="btnAddCustom" class="btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>添加应用</span>
+        </button>
+        <button id="btnSettings" class="icon-btn" title="门户设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+        <button id="btnLogout" class="icon-btn hidden" title="退出登录">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Diagnostic Alert Banner (shown when Docker is unreachable) -->
+    <section id="engineBanner" class="banner hidden" role="alert">
+      <div class="banner-head">
+        <div class="banner-title" id="bannerTitle">无法连接到 Docker 服务</div>
+        <div class="banner-actions">
+          <button id="btnBannerRetry" class="btn-secondary btn-sm">重新检测</button>
+          <button id="btnBannerSettings" class="btn-secondary btn-sm">配置接口</button>
+        </div>
+      </div>
+      <p id="bannerMessage" class="banner-msg"></p>
+      <div id="bannerPermissionHelp" class="banner-help hidden">
+        <div class="help-label">群晖 DSM 7 一次性授权命令（在 SSH 或 DSM「控制面板 → 任务计划 → 触发的任务（开机 / root）」中执行）：</div>
+        <div class="code-row">
+          <code id="setupCmd">sudo /var/packages/SynoDockerPortal/target/scripts/setup-docker-access.sh</code>
+          <button id="btnCopySetupCmd" class="btn-secondary btn-sm">复制命令</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Filter & Quick Toggles -->
+    <nav class="filterbar" aria-label="应用分类">
+      <div id="categoryTabs" class="category-tabs"></div>
+      <div class="filter-toggles">
+        <label class="chip-toggle" title="自动优先使用群晖反向代理配置的 HTTPS 域名">
+          <input type="checkbox" id="togglePreferDomain" />
+          <span>域名优先</span>
+        </label>
+        <label class="chip-toggle">
+          <input type="checkbox" id="toggleShowStopped" />
+          <span>已停止</span>
+        </label>
+        <label class="chip-toggle">
+          <input type="checkbox" id="toggleShowNonWeb" />
+          <span>无端口服务</span>
+        </label>
+        <label class="chip-toggle">
+          <input type="checkbox" id="toggleShowHidden" />
+          <span>已隐藏</span>
+        </label>
+      </div>
+    </nav>
+
+    <!-- Main Portal Grid -->
+    <main id="portalContent" class="portal-content">
+      <div id="appGrid" class="app-grid"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">🐳</div>
+        <h2 id="emptyTitle">暂无可展示的 Docker 应用</h2>
+        <p id="emptyDesc">尝试调整筛选条件，或点击右上角「添加应用」手动添加常用网址。</p>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span>点击新标签页打开 · 拖拽图标自由排序 · 右键菜单快捷操作 · 按 / 搜索回车直达</span>
+      <span id="footerMeta"></span>
+    </footer>
+  </div>
+
+  <!-- Right-Click Context Menu -->
+  <div id="contextMenu" class="context-menu hidden" role="menu"></div>
+
+  <!-- Edit Docker App Modal -->
+  <div id="editModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="editModalTitle">编辑应用</h3>
+        <button class="modal-close" data-close="editModal">&times;</button>
+      </div>
+      <form id="editForm" class="modal-body">
+        <input type="hidden" id="editKey" />
+        <input type="hidden" id="editSource" />
+        <input type="hidden" id="editCustomId" />
+
+        <div class="form-row two-col">
+          <label class="field">
+            <span>显示名称 *</span>
+            <input id="editName" type="text" required placeholder="例如：Jellyfin" />
+          </label>
+          <label class="field">
+            <span>应用分类</span>
+            <input id="editCategory" type="text" list="categorySuggestions" placeholder="影音娱乐" />
+            <datalist id="categorySuggestions">
+              <option value="影音娱乐"></option>
+              <option value="下载与网盘"></option>
+              <option value="效率与笔记"></option>
+              <option value="智能家居"></option>
+              <option value="网络与代理"></option>
+              <option value="AI 与开发"></option>
+              <option value="系统与运维"></option>
+              <option value="基础服务"></option>
+              <option value="自定义"></option>
+            </datalist>
+          </label>
+        </div>
+
+        <div id="dockerPortSection" class="form-group">
+          <div class="form-row three-col">
+            <label class="field">
+              <span>协议</span>
+              <select id="editProtocol">
+                <option value="http">http</option>
+                <option value="https">https</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>访问端口</span>
+              <input id="editPort" type="number" min="1" max="65535" placeholder="例如 8096" />
+            </label>
+            <label class="field">
+              <span>路径（可选）</span>
+              <input id="editPath" type="text" placeholder="/web" />
+            </label>
+          </div>
+          <div id="detectedPortsRow" class="detected-ports hidden"></div>
+        </div>
+
+        <label class="field">
+          <span id="editUrlLabel">完整自定义地址（填写后优先于上方端口）</span>
+          <input id="editUrl" type="url" placeholder="https://jellyfin.example.com 或 http://192.168.1.10:8096" />
+        </label>
+
+        <label class="field" id="editApiKeyWrap">
+          <span>自动填充 API 密钥（可选，如 Subs Check）</span>
+          <input id="editApiKey" type="password" autocomplete="new-password" placeholder="留空则尝试自动从容器读取；填入后打开即自动填充并登录" />
+        </label>
+
+        <label class="field">
+          <span>简介（可选）</span>
+          <input id="editDesc" type="text" placeholder="简短描述，在卡片模式或悬停提示中显示" />
+        </label>
+
+        <div class="field">
+          <span>应用图标（内置 93+ 真实品牌图标 / Emoji / URL / 本地上传）</span>
+          <div class="icon-input-row">
+            <input id="editIcon" type="text" placeholder="例如：jellyfin、🎬、https://... 或上传图片" />
+            <label class="btn-secondary btn-sm upload-label">
+              上传图片
+              <input id="iconFileInput" type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.ico" hidden />
+            </label>
+          </div>
+          <input id="iconSearchInput" type="search" placeholder="筛选内置图标（如 vaultwarden、photos、nginx、redis）..." style="height:32px;font-size:12.5px;margin-top:4px;" />
+          <div id="iconPicker" class="icon-picker"></div>
+        </div>
+
+        <div class="switch-row">
+          <label class="checkbox-field">
+            <input type="checkbox" id="editPinned" />
+            <span>置顶显示</span>
+          </label>
+          <label class="checkbox-field" id="editHiddenWrap">
+            <input type="checkbox" id="editHidden" />
+            <span>在门户中隐藏</span>
+          </label>
+        </div>
+
+        <div id="dockerMetaInfo" class="meta-box hidden"></div>
+
+        <div class="modal-footer">
+          <button type="button" id="btnResetOverride" class="btn-danger-ghost hidden">恢复自动识别</button>
+          <button type="button" id="btnDeleteCustom" class="btn-danger-ghost hidden">删除应用</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn-secondary" data-close="editModal">取消</button>
+          <button type="submit" class="btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>门户设置</h3>
+        <button class="modal-close" data-close="settingsModal">&times;</button>
+      </div>
+      <form id="settingsForm" class="modal-body">
+        <label class="field">
+          <span>门户标题</span>
+          <input id="setTitle" type="text" placeholder="Docker 应用门户" />
+        </label>
+
+        <label class="field">
+          <span>Docker 接口地址</span>
+          <input id="setEndpoint" type="text" placeholder="unix:///var/run/docker.sock 或 http://127.0.0.1:2375" />
+          <small class="hint">默认读取本机 <code>unix:///var/run/docker.sock</code>，也可填写 <code>docker-socket-proxy</code> 等 HTTP 地址。</small>
+        </label>
+
+        <div class="form-row two-col">
+          <label class="field">
+            <span>默认访问主机 / 域名（可选）</span>
+            <input id="setDefaultHost" type="text" placeholder="留空则自动使用当前浏览器域名/IP" />
+            <small class="hint">留空时局域网、异地组网与 DDNS 均能自动适配。</small>
+          </label>
+          <label class="field">
+            <span>自动刷新间隔（秒）</span>
+            <input id="setRefresh" type="number" min="0" max="600" placeholder="30" />
+            <small class="hint">填 0 关闭自动刷新。</small>
+          </label>
+        </div>
+
+        <div class="form-row two-col">
+          <label class="field">
+            <span>门户风格主题</span>
+            <select id="setStyle">
+              <option value="sonoma">液态玻璃（Sonoma Glass · 默认）</option>
+              <option value="dsm">群晖原生（DSM Native）</option>
+              <option value="bento">极简暖白（Warm Bento）</option>
+              <option value="cyber">暗夜霓虹（Midnight Neon）</option>
+              <option value="nord">北欧极光（Nord Frost）</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>默认视图</span>
+            <select id="setViewMode">
+              <option value="grid">App 图标门户（推荐）</option>
+              <option value="card">详细信息卡片</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="switch-row">
+          <label class="checkbox-field">
+            <input type="checkbox" id="setPreferDomain" />
+            <span>优先使用群晖反向代理域名（自动读取 DSM 反代规则）</span>
+          </label>
+          <label class="checkbox-field">
+            <input type="checkbox" id="setShowStopped" />
+            <span>默认显示已停止的容器</span>
+          </label>
+          <label class="checkbox-field">
+            <input type="checkbox" id="setShowNonWeb" />
+            <span>默认显示无端口映射的后台容器</span>
+          </label>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:4px 0;" />
+
+        <div class="field">
+          <span>外网安全认证（群晖账号 / SSO）</span>
+        </div>
+        <div class="switch-row">
+          <label class="checkbox-field">
+            <input type="checkbox" id="setAuthEnabled" />
+            <span>启用访问登录认证</span>
+          </label>
+          <label class="checkbox-field">
+            <input type="checkbox" id="setAuthExternalOnly" />
+            <span>仅外网/域名强制登录（局域网 IP 直连免登）</span>
+          </label>
+        </div>
+
+        <div class="form-row two-col">
+          <label class="field">
+            <span>认证方式</span>
+            <select id="setAuthMode">
+              <option value="dsm">DSM 原生账号（免装套件，支持 2FA）</option>
+              <option value="oidc">群晖 SSO Server（标准 OIDC）</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>允许登录的账号白名单（可选）</span>
+            <input id="setAuthAllowedUsers" type="text" placeholder="留空允许全部 DSM 账号，多个用逗号分隔" />
+          </label>
+        </div>
+
+        <div id="oidcConfigSection" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <label class="field">
+            <span>OIDC Issuer / Discovery URL</span>
+            <input id="setOidcIssuer" type="url" placeholder="https://www.singlife.top:20443/webman/sso/.well-known/openid-configuration" />
+          </label>
+          <div class="form-row two-col">
+            <label class="field">
+              <span>OIDC Client ID</span>
+              <input id="setOidcClientId" type="text" placeholder="从群晖 SSO Server 获取" />
+            </label>
+            <label class="field">
+              <span>OIDC Client Secret</span>
+              <input id="setOidcClientSecret" type="password" autocomplete="new-password" placeholder="留空保持已保存密钥不变" />
+            </label>
+          </div>
+          <label class="field">
+            <span>自定义回调地址 Redirect URI（可选）</span>
+            <input id="setOidcRedirect" type="url" placeholder="留空自动使用 https://<当前域名>/api/auth/oidc/callback" />
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <a href="/api/config/export" download="syno-docker-portal-backup.json" class="btn-secondary btn-sm" style="text-decoration:none">导出备份</a>
+          <label class="btn-secondary btn-sm" style="cursor:pointer">
+            导入恢复
+            <input id="importConfigInput" type="file" accept=".json" hidden />
+          </label>
+          <div class="spacer"></div>
+          <button type="button" class="btn-secondary" data-close="settingsModal">取消</button>
+          <button type="submit" class="btn-primary">保存设置</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

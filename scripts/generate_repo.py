@@ -48,6 +48,12 @@ PACKAGE_META = {
         "changelog": "v1.0.1: 群晖桌面原生内嵌窗口 + synocgid 会话无缝鉴权；支持套件一键原生提权与升级自动保活、类 Magisk 实时 Root Broker 审批、Root 脚本 SHA-256 防篡改开机执行及 setcap 能力管理。",
         "category": "系统与安全",
     },
+    "SynoDockerPortal": {
+        "slug": "syno-docker-portal",
+        "tag": "syno-docker-portal-v1.2.0",
+        "changelog": "v1.2.0: 自动发现全部 Docker 应用并内嵌 93+ 真实品牌图标；支持 5 套主题（默认 Sonoma 液态玻璃）、DSM 反向代理 HTTPS 域名自动发现、外网 DSM 2FA / 群晖 SSO OIDC 强制登录与局域网免登、Subs Check 自动密钥代理、拖拽排序、右键快捷菜单、端口延迟探测与配置导入导出。",
+        "category": "运维与容器",
+    },
 }
 
 

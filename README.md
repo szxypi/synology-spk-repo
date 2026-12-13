@@ -9,6 +9,7 @@
 | **Root 授权中心 (SynoRootAuth)** | `1.0.1-0001` | 群晖桌面内嵌窗口、套件一键原生提权与升级自动保活、类 Magisk `SO_PEERCRED` 实时 Root Broker 审批、Root 脚本 SHA-256 防篡改开机执行、`setcap` 能力管理与安全审计 | [packages/syno-root-auth](packages/syno-root-auth) |
 | **Docker 更新中心 (SynoDockerUpdater)** | `1.0.2-0001` | Docker 容器与 Compose 智能分组定时更新、`synowebapi` 原生停机零误报、健康校验与失败自动回滚、按镜像源代理拉取及多通道通知 | [packages/syno-docker-updater](packages/syno-docker-updater) |
 | **EasyTier 管理中心 (SynoEasyTier)** | `1.0.0-0001` | 内置 EasyTier v2.6.4，多实例托管与开机自启、实时流量与拓扑监控、可视化/TOML 配置编辑、STUN 诊断与 DSM 7 TUN 向导 | [packages/syno-easytier](packages/syno-easytier) |
+| **Docker 应用门户 (SynoDockerPortal)** | `1.2.0-0001` | 自动发现本机全部 Docker 应用，内嵌 93+ 真实品牌图标与 5 套风格主题，支持 DSM 反代域名自动发现、外网 DSM 2FA / 群晖 SSO OIDC 登录保护、Subs Check 自动密钥代理、拖拽排序、右键菜单与实时延迟探测 | [packages/syno-docker-portal](packages/syno-docker-portal) |
 
 - **群晖 DSM 7 套件源正式地址（Cloudflare Worker，已绑定自定义域名，国内直连 & 支持 `POST`）**：`https://spk.szxylee.cc/`
 - Cloudflare Workers 备用地址：`https://synology-spk-repo.szxypi7285.workers.dev/`
@@ -39,7 +40,7 @@
 2. 切换到 **「套件来源」** 标签页 → 点击 **「新增」**：
    - 名称：`szxypi 自研套件源`
    - 位置：`https://spk.szxylee.cc/`
-3. 点击确定后，回到套件中心左侧 **「社群」** 分类即可看到全部 3 个套件，直接点击安装或更新。
+3. 点击确定后，回到套件中心左侧 **「社群」** 分类即可看到全部 4 个套件，直接点击安装或更新。
 
 ## 后续新增或升级套件流程
 

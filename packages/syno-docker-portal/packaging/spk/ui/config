@@ -1,0 +1,13 @@
+{
+    ".url": {
+        "SYNO.SDS.SynoDockerPortal.Application": {
+            "title": "Docker 应用门户",
+            "desc": "以 App 图标形式展示所有 Docker 应用，点击直接新标签页打开",
+            "icon": "images/icon_{0}.png",
+            "type": "url",
+            "protocol": "http",
+            "port": "19880",
+            "allUsers": true
+        }
+    }
+}
