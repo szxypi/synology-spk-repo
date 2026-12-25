@@ -256,7 +256,7 @@ default_protocol = "udp"
 # 群晖 DSM 7 非 root 套件默认启用 no_tun = true 即可免特权运行（支持中继/子网代理/SOCKS5/端口转发）
 # 如需内核 TUN 网卡模式，请先在「系统与 TUN」页按指引执行一次 TUN 授权脚本后再改为 false
 no_tun = true
-disable_ipv6 = false
+enable_ipv6 = true
 multi_thread = true
 latency_first = false
 use_smoltcp = true

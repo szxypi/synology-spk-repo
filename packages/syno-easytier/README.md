@@ -1,6 +1,6 @@
 # SynoEasyTier — 群晖 DSM 7.x EasyTier 管理与监控套件
 
-专为群晖 DSM 7.x（x86_64 / DS923+ 等机型）设计的原生 `.spk` 套件，遵循群晖 DSM 7 最小权限模型（`run-as: package`）与 systemd 生命周期规范，内置官方 **EasyTier v2.6.4**（`easytier-core` + `easytier-cli`），提供开箱即用的 Web 管理与实时监控面板（默认端口 `9879`）。
+专为群晖 DSM 7.x（x86_64 / DS923+ 等机型）设计的原生 `.spk` 套件，遵循群晖 DSM 7 最小权限模型（`run-as: package`）与 systemd 生命周期规范，内置官方 **EasyTier v2.7.2**（`easytier-core` + `easytier-cli`），提供开箱即用的 Web 管理与实时监控面板（默认端口 `9879`）。
 
 ## 主要特性
 
@@ -29,11 +29,11 @@ chmod +x scripts/build.sh
 
 产物输出在 `dist/`：
 - `dist/syno-easytier-linux-amd64`
-- `dist/SynoEasyTier-1.0.0-0001-x86_64.spk`
+- `dist/SynoEasyTier-1.0.1-0002-x86_64.spk`
 - `dist/SHA256SUMS.txt`
 
 ## 群晖安装与访问
 
-1. 打开 DSM **套件中心** → **手动安装** → 上传 `SynoEasyTier-1.0.0-0001-x86_64.spk`（或通过 SSH 执行 `sudo synopkg install SynoEasyTier-1.0.0-0001-x86_64.spk`）。
+1. 打开 DSM **套件中心** → **手动安装** → 上传 `SynoEasyTier-1.0.1-0002-x86_64.spk`（或通过 SSH 执行 `sudo synopkg install SynoEasyTier-1.0.1-0002-x86_64.spk`）。
 2. 安装后点击套件中心「打开」或访问 `http://<NAS-IP>:9879`。
 3. 在「实例配置」中编辑或导入 `config.toml`，点击「校验并保存重启」即可运行。

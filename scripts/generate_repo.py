@@ -38,8 +38,8 @@ PACKAGE_META = {
     },
     "SynoEasyTier": {
         "slug": "syno-easytier",
-        "tag": "syno-easytier-v1.0.0",
-        "changelog": "v1.0.0: 内置 EasyTier v2.6.4，支持多实例开机自启、实时流量与拓扑监控、可视化/TOML 配置编辑、STUN 诊断及 DSM 7 TUN 模式向导。",
+        "tag": "syno-easytier-v1.0.1",
+        "changelog": "v1.0.1: 内置 EasyTier v2.7.2；兼容 v2.7.2 的 StunInfo 与 StatMetric 字符串/null JSON 字段，修复监控面板 rpc_reachable 异常与流量统计解析；新建实例模板改用 enable_ipv6 = true。",
         "category": "网络与组网",
     },
     "SynoRootAuth": {

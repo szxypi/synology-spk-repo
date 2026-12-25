@@ -21,7 +21,7 @@ import (
 //go:embed ui/*
 var uiFS embed.FS
 
-const AppVersion = "1.0.0"
+const AppVersion = "1.0.1"
 
 type Server struct {
 	store  *config.Store

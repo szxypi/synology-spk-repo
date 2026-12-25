@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -97,6 +98,50 @@ type StunInfo struct {
 	TCPNatName     string   `json:"tcp_nat_name,omitempty"`
 }
 
+// UnmarshalJSON accepts both EasyTier v2.6.x numeric fields and v2.7.x string fields.
+func (s *StunInfo) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		UDPNatType     json.RawMessage `json:"udp_nat_type"`
+		TCPNatType     json.RawMessage `json:"tcp_nat_type"`
+		LastUpdateTime json.RawMessage `json:"last_update_time"`
+		PublicIP       []string        `json:"public_ip"`
+		MinPort        int             `json:"min_port"`
+		MaxPort        int             `json:"max_port"`
+		UDPNatName     string          `json:"udp_nat_name"`
+		TCPNatName     string          `json:"tcp_nat_name"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	udpCode, udpName, err := parseNatType(raw.UDPNatType)
+	if err != nil {
+		return fmt.Errorf("udp_nat_type: %w", err)
+	}
+	tcpCode, tcpName, err := parseNatType(raw.TCPNatType)
+	if err != nil {
+		return fmt.Errorf("tcp_nat_type: %w", err)
+	}
+	lastUpdate, err := parseFlexInt64(raw.LastUpdateTime)
+	if err != nil {
+		return fmt.Errorf("last_update_time: %w", err)
+	}
+	s.UDPNatType = udpCode
+	s.TCPNatType = tcpCode
+	s.LastUpdateTime = lastUpdate
+	s.PublicIP = raw.PublicIP
+	s.MinPort = raw.MinPort
+	s.MaxPort = raw.MaxPort
+	s.UDPNatName = udpName
+	if raw.UDPNatName != "" {
+		s.UDPNatName = raw.UDPNatName
+	}
+	s.TCPNatName = tcpName
+	if raw.TCPNatName != "" {
+		s.TCPNatName = raw.TCPNatName
+	}
+	return nil
+}
+
 // PeerRow matches `easytier-cli -o json peer`.
 type PeerRow struct {
 	CIDR        string `json:"cidr"`
@@ -137,6 +182,26 @@ type StatMetric struct {
 	Labels map[string]string `json:"labels"`
 }
 
+// UnmarshalJSON accepts uint64 numbers (v2.6.x) as well as numeric strings and null (v2.7.x).
+func (m *StatMetric) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		Name   string            `json:"name"`
+		Value  json.RawMessage   `json:"value"`
+		Labels map[string]string `json:"labels"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	val, err := parseFlexUint64(raw.Value)
+	if err != nil {
+		return fmt.Errorf("stat %q value: %w", raw.Name, err)
+	}
+	m.Name = raw.Name
+	m.Value = val
+	m.Labels = raw.Labels
+	return nil
+}
+
 // NatTypeName maps EasyTier protobuf NatType enum ints to readable labels.
 func NatTypeName(t int) string {
 	switch t {
@@ -165,6 +230,85 @@ func NatTypeName(t int) string {
 	}
 }
 
+var natTypeCodes = map[string]int{
+	"Unknown":          0,
+	"OpenInternet":     1,
+	"NoPAT":            2,
+	"FullCone":         3,
+	"Restricted":       4,
+	"PortRestricted":   5,
+	"Symmetric":        6,
+	"SymUdpFirewall":   7,
+	"SymmetricEasyInc": 8,
+	"SymmetricEasyDec": 9,
+}
+
+func parseNatType(raw json.RawMessage) (int, string, error) {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return 0, "Unknown", nil
+	}
+	var num int
+	if err := json.Unmarshal(raw, &num); err == nil {
+		return num, NatTypeName(num), nil
+	}
+	var s string
+	if err := json.Unmarshal(raw, &s); err != nil {
+		return 0, "", err
+	}
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return 0, "Unknown", nil
+	}
+	if n, err := strconv.Atoi(s); err == nil {
+		return n, NatTypeName(n), nil
+	}
+	if code, ok := natTypeCodes[s]; ok {
+		return code, s, nil
+	}
+	return 0, s, nil
+}
+
+func parseFlexInt64(raw json.RawMessage) (int64, error) {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return 0, nil
+	}
+	var n int64
+	if err := json.Unmarshal(raw, &n); err == nil {
+		return n, nil
+	}
+	var s string
+	if err := json.Unmarshal(raw, &s); err != nil {
+		return 0, err
+	}
+	s = strings.TrimSpace(s)
+	if s == "" || s == "null" {
+		return 0, nil
+	}
+	return strconv.ParseInt(s, 10, 64)
+}
+
+func parseFlexUint64(raw json.RawMessage) (uint64, error) {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return 0, nil
+	}
+	var n uint64
+	if err := json.Unmarshal(raw, &n); err == nil {
+		return n, nil
+	}
+	var s string
+	if err := json.Unmarshal(raw, &s); err != nil {
+		return 0, err
+	}
+	s = strings.TrimSpace(s)
+	if s == "" || s == "null" {
+		return 0, nil
+	}
+	return strconv.ParseUint(s, 10, 64)
+}
+
 var secretLineRe = regexp.MustCompile(`(?m)^(\s*(?:network_secret|local_private_key)\s*=\s*")[^"]*(")`)
 
 // MaskSecrets redacts sensitive fields from TOML strings for display in monitoring views.
@@ -182,8 +326,12 @@ func (c *Client) GetNode(ctx context.Context, rpcPortal string) (*NodeInfo, erro
 		return nil, fmt.Errorf("parse node json: %w", err)
 	}
 	if node.StunInfo != nil {
-		node.StunInfo.UDPNatName = NatTypeName(node.StunInfo.UDPNatType)
-		node.StunInfo.TCPNatName = NatTypeName(node.StunInfo.TCPNatType)
+		if node.StunInfo.UDPNatName == "" {
+			node.StunInfo.UDPNatName = NatTypeName(node.StunInfo.UDPNatType)
+		}
+		if node.StunInfo.TCPNatName == "" {
+			node.StunInfo.TCPNatName = NatTypeName(node.StunInfo.TCPNatType)
+		}
 	}
 	node.Config = MaskSecrets(node.Config)
 	return &node, nil

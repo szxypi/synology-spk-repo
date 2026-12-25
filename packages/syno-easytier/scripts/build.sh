@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-EASYTIER_VERSION="2.6.4"
+EASYTIER_VERSION="2.7.2"
 ET_DIR="$ROOT/third_party/easytier-v${EASYTIER_VERSION}/easytier-linux-x86_64"
 
 if [ ! -f "$ET_DIR/easytier-core" ] || [ ! -f "$ET_DIR/easytier-cli" ]; then

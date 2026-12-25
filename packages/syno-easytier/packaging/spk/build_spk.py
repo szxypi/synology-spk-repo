@@ -17,13 +17,13 @@ SPK_SRC = os.path.join(ROOT, "packaging", "spk")
 DIST = os.path.join(ROOT, "dist")
 BIN_PATH = os.path.join(DIST, "syno-easytier-linux-amd64")
 
-EASYTIER_VERSION = "2.6.4"
+EASYTIER_VERSION = "2.7.2"
 ET_DIR = os.path.join(ROOT, "third_party", f"easytier-v{EASYTIER_VERSION}", "easytier-linux-x86_64")
 ET_CORE_PATH = os.path.join(ET_DIR, "easytier-core")
 ET_CLI_PATH = os.path.join(ET_DIR, "easytier-cli")
 
 PKG_NAME = "SynoEasyTier"
-PKG_VERSION = "1.0.0-0001"
+PKG_VERSION = "1.0.1-0002"
 SPK_ARCH = (
     "apollolake avoton braswell broadwell broadwellnk broadwellnkv2 "
     "broadwellntbap bromolow cedarview denverton epyc7002 geminilake "
