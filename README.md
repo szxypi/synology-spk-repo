@@ -10,6 +10,7 @@
 | **Docker 更新中心 (SynoDockerUpdater)** | `1.0.2-0001` | Docker 容器与 Compose 智能分组定时更新、`synowebapi` 原生停机零误报、健康校验与失败自动回滚、按镜像源代理拉取及多通道通知 | [packages/syno-docker-updater](packages/syno-docker-updater) |
 | **EasyTier 管理中心 (SynoEasyTier)** | `1.0.1-0002` | 内置 EasyTier v2.7.2，兼容 v2.7.2 监控 JSON 字段解析，支持多实例托管与开机自启、实时流量与拓扑监控、可视化/TOML 配置编辑、STUN 诊断与 DSM 7 TUN 向导 | [packages/syno-easytier](packages/syno-easytier) |
 | **Docker 应用门户 (SynoDockerPortal)** | `1.2.0-0001` | 自动发现本机全部 Docker 应用，内嵌 93+ 真实品牌图标与 5 套风格主题，支持 DSM 反代域名自动发现、外网 DSM 2FA / 群晖 SSO OIDC 登录保护、Subs Check 自动密钥代理、拖拽排序、右键菜单与实时延迟探测 | [packages/syno-docker-portal](packages/syno-docker-portal) |
+| **PVE 虚拟机备份中心 (SynoPVEBackup)** | `1.0.0-0001` | 原生无代理 Proxmox VE 虚拟机备份与恢复套件（支持 x86_64 与 ARMv8），SSH 流式 `vzdump --stdout` 零 PVE 临时空间占用、宿主机配置打包、定时计划与自动清理、SHA256 校验、实时日志及一键流式恢复 | [packages/syno-pve-backup](packages/syno-pve-backup) |
 
 - **群晖 DSM 7 套件源正式地址（Cloudflare Worker，已绑定自定义域名，国内直连 & 支持 `POST`）**：`https://spk.szxylee.cc/`
 - Cloudflare Workers 备用地址：`https://synology-spk-repo.szxypi7285.workers.dev/`

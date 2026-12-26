@@ -54,6 +54,12 @@ PACKAGE_META = {
         "changelog": "v1.2.0: 自动发现全部 Docker 应用并内嵌 93+ 真实品牌图标；支持 5 套主题（默认 Sonoma 液态玻璃）、DSM 反向代理 HTTPS 域名自动发现、外网 DSM 2FA / 群晖 SSO OIDC 强制登录与局域网免登、Subs Check 自动密钥代理、拖拽排序、右键快捷菜单、端口延迟探测与配置导入导出。",
         "category": "运维与容器",
     },
+    "SynoPVEBackup": {
+        "slug": "syno-pve-backup",
+        "tag": "syno-pve-backup-v1.0.0",
+        "changelog": "v1.0.0-0001: 专为群晖 DSM 7.x 打造的自研 Proxmox VE 无代理虚拟机备份与恢复套件（支持 x86_64 与 ARMv8）。支持多 PVE 节点管理、QEMU/LXC 自动发现、零 PVE 临时空间 SSH 流式 vzdump（zstd/gzip/lzo）、PVE 宿主机配置打包（含 /etc/pve/nodes）、定时计划与自动保留清理、SHA256 校验、实时日志、一键流式恢复及群晖 DSM 2FA 登录认证。",
+        "category": "备份与运维",
+    },
 }
 
 

@@ -1,0 +1,13 @@
+{
+    ".url": {
+        "SYNO.SDS.SynoPVEBackup.Application": {
+            "title": "PVE 虚拟机备份",
+            "desc": "群晖 Proxmox VE 无代理虚拟机备份与恢复套件",
+            "icon": "images/icon_{0}.png",
+            "type": "url",
+            "protocol": "http",
+            "port": "9886",
+            "allUsers": false
+        }
+    }
+}

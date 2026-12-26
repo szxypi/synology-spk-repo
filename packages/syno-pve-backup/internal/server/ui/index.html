@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SynoPVEBackup — Proxmox VE 虚拟机备份中心</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="login-screen" class="login-overlay hidden">
+    <form id="login-form" class="login-card">
+      <div class="brand-row">
+        <div class="logo-badge">PVE</div>
+        <div>
+          <h1>SynoPVEBackup</h1>
+          <p>请使用群晖 DSM 账号登录</p>
+        </div>
+      </div>
+      <label>DSM 账号<input id="login-account" type="text" autocomplete="username" required /></label>
+      <label>密码<input id="login-password" type="password" autocomplete="current-password" required /></label>
+      <label id="login-otp-wrap" class="hidden">二步验证码 (OTP)<input id="login-otp" type="text" inputmode="numeric" /></label>
+      <div id="login-error" class="form-error"></div>
+      <button type="submit" class="btn primary full">登录</button>
+    </form>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo-badge">PVE</div>
+        <div>
+          <div class="brand-title">SynoPVEBackup</div>
+          <div id="app-version" class="brand-sub">v1.0.0</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-tab="overview">总览</button>
+        <button class="nav-item" data-tab="vms">虚拟机与容器</button>
+        <button class="nav-item" data-tab="backups">备份库</button>
+        <button class="nav-item" data-tab="jobs">任务与日志</button>
+        <button class="nav-item" data-tab="schedules">定时计划</button>
+        <button class="nav-item" data-tab="nodes">PVE 节点</button>
+        <button class="nav-item" data-tab="settings">设置与密钥</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div id="auth-user" class="muted small"></div>
+        <button id="btn-logout" class="btn ghost small hidden">退出登录</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2 id="page-title">总览</h2>
+          <p id="page-subtitle" class="muted">群晖 DSM 原生 Proxmox VE 无代理虚拟机备份与恢复套件</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-refresh" class="btn">刷新</button>
+        </div>
+      </header>
+
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- 总览 -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="stat-grid">
+          <div class="stat-card"><span class="stat-label">PVE 节点</span><strong id="stat-nodes">0</strong></div>
+          <div class="stat-card"><span class="stat-label">备份归档</span><strong id="stat-files">0</strong></div>
+          <div class="stat-card"><span class="stat-label">占用空间</span><strong id="stat-bytes">0 B</strong></div>
+          <div class="stat-card"><span class="stat-label">运行中任务</span><strong id="stat-running">0</strong></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>存储路径状态</h3>
+            <span id="overview-storage-badge" class="badge">检测中</span>
+          </div>
+          <p id="overview-storage-path" class="mono muted">-</p>
+          <p id="overview-storage-err" class="form-error"></p>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head"><h3>最近任务</h3></div>
+            <div id="overview-jobs" class="list-wrap"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>最近备份</h3></div>
+            <div id="overview-backups" class="list-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 虚拟机与容器 -->
+      <section id="tab-vms" class="tab-panel">
+        <div class="card">
+          <div class="toolbar">
+            <label class="inline">节点
+              <select id="vm-node-select"></select>
+            </label>
+            <button id="btn-load-vms" class="btn">加载虚拟机</button>
+            <span id="vm-source-badge" class="badge muted-bg hidden"></span>
+            <div class="spacer"></div>
+            <label class="inline">模式
+              <select id="bak-mode">
+                <option value="snapshot">snapshot（在线快照）</option>
+                <option value="suspend">suspend（挂起）</option>
+                <option value="stop">stop（停机）</option>
+              </select>
+            </label>
+            <label class="inline">压缩
+              <select id="bak-compress">
+                <option value="zstd">zstd（推荐）</option>
+                <option value="gzip">gzip</option>
+                <option value="lzo">lzo</option>
+              </select>
+            </label>
+            <label class="inline check"><input id="bak-host-cfg" type="checkbox" checked /> 同时备份宿主机配置</label>
+            <button id="btn-backup-selected" class="btn primary">立即备份所选</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px"><input id="vm-check-all" type="checkbox" /></th>
+                  <th>VMID</th>
+                  <th>名称</th>
+                  <th>类型</th>
+                  <th>状态</th>
+                  <th>配置</th>
+                  <th>已有备份</th>
+                  <th>最近备份</th>
+                </tr>
+              </thead>
+              <tbody id="vm-table-body">
+                <tr><td colspan="8" class="empty">请先在「PVE 节点」中添加节点并配置 SSH 免密</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 备份库 -->
+      <section id="tab-backups" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h3>归档文件列表</h3>
+            <span id="backup-dir-label" class="mono muted small"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>文件名</th>
+                  <th>类型 / VM</th>
+                  <th>大小</th>
+                  <th>校验状态</th>
+                  <th>时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="backups-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 任务与日志 -->
+      <section id="tab-jobs" class="tab-panel">
+        <div class="card">
+          <div class="card-head"><h3>任务队列与历史</h3></div>
+          <div id="jobs-list" class="jobs-wrap"></div>
+        </div>
+      </section>
+
+      <!-- 定时计划 -->
+      <section id="tab-schedules" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h3>自动备份计划</h3>
+            <button id="btn-new-schedule" class="btn primary">新建计划</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>名称</th>
+                  <th>节点</th>
+                  <th>目标</th>
+                  <th>周期</th>
+                  <th>策略</th>
+                  <th>最近执行</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="schedules-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PVE 节点 -->
+      <section id="tab-nodes" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <h3>Proxmox VE 节点</h3>
+            <button id="btn-new-node" class="btn primary">添加节点</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>名称</th>
+                  <th>地址</th>
+                  <th>SSH</th>
+                  <th>API Token</th>
+                  <th>默认策略</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="nodes-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 设置与密钥 -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="two-col">
+          <form id="settings-form" class="card stack">
+            <h3>存储与认证设置</h3>
+            <label>备份存储目录（群晖绝对路径）
+              <input id="set-backup-dir" type="text" placeholder="/volume1/@appdata/SynoPVEBackup/backups" required />
+            </label>
+            <p class="muted small">提示：若使用共享文件夹（如 <code>/volume2/backup/pve</code>），请先在 DSM「控制面板 → 共享文件夹 → 权限」中授予套件用户 <code>SynoPVEBackup</code> 读写权限。</p>
+            <label>默认保留份数（每台 VM）
+              <input id="set-keep-count" type="number" min="1" max="365" value="5" />
+            </label>
+            <hr />
+            <label class="check"><input id="set-auth-enabled" type="checkbox" /> 启用群晖 DSM 账号登录认证（支持 2FA OTP）</label>
+            <label class="check"><input id="set-auth-ext" type="checkbox" /> 仅外网/反代访问要求登录（局域网直连免登）</label>
+            <label>本地 DSM API 地址
+              <input id="set-dsm-url" type="text" value="http://127.0.0.1:5000" />
+            </label>
+            <label>允许登录用户（逗号分隔，留空不限）
+              <input id="set-allowed-users" type="text" placeholder="admin,singlife" />
+            </label>
+            <div><button type="submit" class="btn primary">保存设置</button></div>
+          </form>
+
+          <div class="card stack">
+            <h3>套件专用 SSH 公钥</h3>
+            <p class="muted small">将以下公钥追加到 PVE 宿主机的 <code>/root/.ssh/authorized_keys</code> 中，即可开启无代理流式备份与一键恢复：</p>
+            <textarea id="ssh-pubkey" class="mono" rows="4" readonly></textarea>
+            <div class="btn-row">
+              <button id="btn-copy-pubkey" type="button" class="btn">复制公钥</button>
+              <button id="btn-copy-install-cmd" type="button" class="btn">复制授权命令</button>
+            </div>
+            <hr />
+            <h4>导入已有私钥（可选）</h4>
+            <textarea id="ssh-privkey-import" class="mono" rows="4" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
+            <div><button id="btn-import-privkey" type="button" class="btn">导入并覆盖</button></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 节点弹窗 -->
+  <div id="node-modal" class="modal hidden">
+    <form id="node-form" class="modal-card stack">
+      <h3 id="node-modal-title">添加 PVE 节点</h3>
+      <input id="node-id" type="hidden" />
+      <div class="form-grid">
+        <label>节点名称<input id="node-name" required placeholder="pve" /></label>
+        <label>主机 IP / 域名<input id="node-host" required placeholder="192.168.50.254" /></label>
+        <label>API 端口<input id="node-api-port" type="number" value="8006" /></label>
+        <label>SSH 端口<input id="node-ssh-port" type="number" value="22" /></label>
+        <label>SSH 用户<input id="node-ssh-user" value="root" /></label>
+        <label>默认备份模式
+          <select id="node-mode">
+            <option value="snapshot">snapshot</option>
+            <option value="suspend">suspend</option>
+            <option value="stop">stop</option>
+          </select>
+        </label>
+        <label>默认压缩
+          <select id="node-compress">
+            <option value="zstd">zstd</option>
+            <option value="gzip">gzip</option>
+            <option value="lzo">lzo</option>
+          </select>
+        </label>
+        <label>API Token ID（可选）<input id="node-token-id" placeholder="root@pam!synobackup" /></label>
+      </div>
+      <label>API Token Secret（可选，留空保留原值）<input id="node-token-secret" type="password" /></label>
+      <label class="check"><input id="node-insecure-tls" type="checkbox" checked /> 允许自签名 HTTPS 证书</label>
+      <label class="check"><input id="node-host-config" type="checkbox" checked /> 默认同时备份 PVE 宿主机配置</label>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="node-modal">取消</button>
+        <button type="submit" class="btn primary">保存节点</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 计划弹窗 -->
+  <div id="sched-modal" class="modal hidden">
+    <form id="sched-form" class="modal-card stack">
+      <h3 id="sched-modal-title">新建自动备份计划</h3>
+      <input id="sched-id" type="hidden" />
+      <div class="form-grid">
+        <label>计划名称<input id="sched-name" required placeholder="每日凌晨备份 iStoreOS" /></label>
+        <label>目标节点<select id="sched-node" required></select></label>
+        <label>执行频率
+          <select id="sched-kind">
+            <option value="daily">每天</option>
+            <option value="weekly">每周</option>
+            <option value="interval">每隔 N 小时</option>
+          </select>
+        </label>
+        <label id="sched-time-wrap">执行时间 (HH:MM)<input id="sched-time" value="03:00" placeholder="03:00" /></label>
+        <label id="sched-week-wrap" class="hidden">星期
+          <select id="sched-weekday">
+            <option value="0">周日</option><option value="1">周一</option><option value="2">周二</option>
+            <option value="3">周三</option><option value="4">周四</option><option value="5">周五</option><option value="6">周六</option>
+          </select>
+        </label>
+        <label id="sched-interval-wrap" class="hidden">间隔小时数<input id="sched-interval" type="number" min="1" max="720" value="24" /></label>
+        <label>备份模式
+          <select id="sched-mode"><option value="snapshot">snapshot</option><option value="suspend">suspend</option><option value="stop">stop</option></select>
+        </label>
+        <label>压缩格式
+          <select id="sched-compress"><option value="zstd">zstd</option><option value="gzip">gzip</option><option value="lzo">lzo</option></select>
+        </label>
+        <label>保留份数<input id="sched-keep" type="number" min="1" max="365" value="7" /></label>
+        <label>指定 VMID（逗号分隔）<input id="sched-vmids" placeholder="100,101" /></label>
+      </div>
+      <label class="check"><input id="sched-all-vms" type="checkbox" checked /> 备份全部非模板虚拟机/容器</label>
+      <label class="check"><input id="sched-host-config" type="checkbox" checked /> 同时备份宿主机配置</label>
+      <label class="check"><input id="sched-enabled" type="checkbox" checked /> 启用此计划</label>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="sched-modal">取消</button>
+        <button type="submit" class="btn primary">保存计划</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 恢复弹窗 -->
+  <div id="restore-modal" class="modal hidden">
+    <form id="restore-form" class="modal-card stack">
+      <h3>恢复虚拟机到 PVE</h3>
+      <input id="restore-filename" type="hidden" />
+      <p id="restore-file-label" class="mono small muted"></p>
+      <div class="form-grid">
+        <label>目标 PVE 节点<select id="restore-node" required></select></label>
+        <label>目标 VMID<input id="restore-vmid" type="number" min="100" required /></label>
+        <label>目标存储<input id="restore-storage" value="local-lvm" required /></label>
+      </div>
+      <label class="check"><input id="restore-force" type="checkbox" /> 强制覆盖已存在的同 ID 虚拟机（危险，建议先恢复到新 VMID 验证）</label>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-close="restore-modal">取消</button>
+        <button type="submit" class="btn danger">开始恢复</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 日志弹窗 -->
+  <div id="log-modal" class="modal hidden">
+    <div class="modal-card wide stack">
+      <div class="card-head">
+        <h3 id="log-modal-title">日志</h3>
+        <button type="button" class="btn" data-close="log-modal">关闭</button>
+      </div>
+      <pre id="log-modal-content" class="log-box"></pre>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

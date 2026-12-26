@@ -1,0 +1,18 @@
+[
+    {
+        "step_title": "卸载数据保留选项",
+        "items": [
+            {
+                "type": "multiselect",
+                "desc": "节点配置、定时计划、SSH 密钥及默认目录下的备份保存在套件数据目录中：",
+                "subitems": [
+                    {
+                        "key": "wizard_remove_data",
+                        "desc": "卸载时彻底清除套件配置与默认备份目录（自定义共享文件夹中的备份不会被删除）",
+                        "defaultValue": false
+                    }
+                ]
+            }
+        ]
+    }
+]

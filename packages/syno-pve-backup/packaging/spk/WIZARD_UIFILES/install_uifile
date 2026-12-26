@@ -1,0 +1,46 @@
+[
+    {
+        "step_title": "PVE 备份存储与安全设置",
+        "items": [
+            {
+                "type": "textfield",
+                "desc": "设置备份归档默认存储目录（留空使用套件默认数据目录 @appdata/SynoPVEBackup/backups）：",
+                "subitems": [
+                    {
+                        "key": "wizard_backup_dir",
+                        "desc": "备份目录（可选）",
+                        "defaultValue": ""
+                    },
+                    {
+                        "key": "wizard_keep_count",
+                        "desc": "默认保留份数",
+                        "defaultValue": "5",
+                        "validator": {
+                            "allowBlank": false,
+                            "regex": {
+                                "expr": "/^[1-9][0-9]{0,2}$/",
+                                "errorText": "请输入 1 到 365 之间的整数"
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                "type": "multiselect",
+                "desc": "控制台访问安全（端口固定为 9886）：",
+                "subitems": [
+                    {
+                        "key": "wizard_enable_dsm_auth",
+                        "desc": "启用群晖 DSM 账号登录认证（支持 2FA OTP）",
+                        "defaultValue": true
+                    },
+                    {
+                        "key": "wizard_auth_external_only",
+                        "desc": "局域网直连免登录（仅外网/反向代理访问要求认证）",
+                        "defaultValue": true
+                    }
+                ]
+            }
+        ]
+    }
+]
